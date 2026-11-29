@@ -645,7 +645,7 @@ export class AuthService {
     const sameSite =
       this.configService.get<'strict' | 'lax' | 'none'>(
         'auth.cookies.sameSite',
-      ) || 'strict'
+      ) || 'lax'
 
     return {
       httpOnly: true,
@@ -662,7 +662,7 @@ export class AuthService {
     const sameSite =
       this.configService.get<'strict' | 'lax' | 'none'>(
         'auth.cookies.sameSite',
-      ) || 'strict'
+      ) || 'lax'
 
     return {
       httpOnly: true,

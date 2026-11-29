@@ -13,7 +13,7 @@ import {
 import { SiteImage } from '@components/common/SiteImage'
 import { useSsoPasskey } from '@hooks/useSsoPasskey'
 import { Label } from '@radix-ui/react-label'
-import { recoverFoodSession } from '@services/sso/food-session-recovery'
+import { recoverMucaaSession } from '@services/sso/food-session-recovery'
 import {
   PasskeyRequestError,
   claimPasskeyInvite,
@@ -606,7 +606,7 @@ function Login() {
     if (!router.isReady || !userId || loading || passkeyInvite) return
     const controller = new AbortController()
     try {
-      void recoverFoodSession({
+      void recoverMucaaSession({
         redirect: readRedirectQuery(router.query.redirect),
         origin: window.location.origin,
         fetch: window.fetch.bind(window),

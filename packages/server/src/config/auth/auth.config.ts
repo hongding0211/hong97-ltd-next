@@ -12,7 +12,7 @@ export default registerAs('auth', () => ({
     accessTokenName: process.env.AUTH_ACCESS_COOKIE_NAME || 'accessToken',
     refreshTokenName: process.env.AUTH_REFRESH_COOKIE_NAME || 'refreshToken',
     legacyTokenName: 'token',
-    sameSite: process.env.AUTH_COOKIE_SAME_SITE || 'strict',
+    sameSite: process.env.AUTH_COOKIE_SAME_SITE || 'lax',
     secure:
       process.env.AUTH_COOKIE_SECURE === 'true' ||
       process.env.NODE_ENV === 'production',
