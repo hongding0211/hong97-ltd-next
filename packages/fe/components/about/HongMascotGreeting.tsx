@@ -3,6 +3,8 @@ import cx from 'classnames'
 import { useRouter } from 'next/router'
 import { type PointerEvent, useEffect, useRef, useState } from 'react'
 
+import { isChristmasMonth } from '../../utils/seasonal-theme'
+import SantaHat from '../common/SantaHat'
 import styles from './HongMascotGreeting.module.css'
 
 const H_PATH =
@@ -19,6 +21,7 @@ const pieces = {
     face: { x: 44, y: 75, scale: 4 },
     offsetY: -34,
     scale: 0.88,
+    hatTransform: 'translate(47 35) rotate(32) scale(0.74)',
   },
   O: {
     viewBox: '0 0 114 114',
@@ -26,6 +29,7 @@ const pieces = {
     face: { x: 57, y: 57, scale: 5.1 },
     offsetY: 0,
     scale: 1,
+    hatTransform: 'translate(71 13) rotate(20) scale(0.82)',
   },
   N: {
     viewBox: '0 0 93 119',
@@ -33,6 +37,7 @@ const pieces = {
     face: { x: 46.5, y: 64, scale: 4.3 },
     offsetY: -18,
     scale: 0.94,
+    hatTransform: 'translate(53 19) rotate(-10) scale(0.70)',
   },
   G: {
     viewBox: '0 0 102 146',
@@ -40,6 +45,7 @@ const pieces = {
     face: { x: 50.5, y: 50.5, scale: 4.5 },
     offsetY: -8,
     scale: 0.92,
+    hatTransform: 'translate(63 11) rotate(20) scale(0.73)',
   },
 } as const
 
@@ -111,6 +117,72 @@ const copyLibrary: Record<Motion, readonly { en: string; cn: string }[]> = {
   ],
 }
 
+const christmasCopyLibrary: Record<
+  Motion,
+  readonly { en: string; cn: string }[]
+> = {
+  thinking: [
+    { en: 'Checking the wish list...', cn: '翻翻愿望清单...' },
+    { en: 'Will it snow...', cn: '今年会下雪吗...' },
+    { en: 'Wrapping things up...', cn: '年底收个尾...' },
+    { en: 'Picking a gift...', cn: '挑个礼物先...' },
+    { en: 'Let me think...', cn: '让我想想...' },
+    { en: 'Counting down...', cn: '开始倒数了...' },
+    { en: 'Almost New Year...', cn: '快到年底了...' },
+    { en: 'Warming up...', cn: '先暖和一下...' },
+  ],
+  wink: [
+    { en: 'Hat stays on.', cn: '圣诞帽戴好了。' },
+    { en: 'Holiday mode on.', cn: '已切到圣诞模式。' },
+    { en: 'Nice list material.', cn: '今年表现不错。' },
+    { en: 'Got the vibe.', cn: '氛围拿捏住了。' },
+    { en: 'No gift needed.', cn: '空手来就行。' },
+    { en: 'All wrapped up.', cn: '都安排妥当了。' },
+    { en: 'Cozy enough.', cn: '这就够暖和了。' },
+    { en: 'Festive and minimal.', cn: '克制地过个节。' },
+  ],
+  wide: [
+    { en: 'Already December?', cn: '已经十二月了？' },
+    { en: 'Snow outside?', cn: '外面下雪了？' },
+    { en: 'A new hat?', cn: '换新帽子了？' },
+    { en: 'Wait—a gift?', cn: '等等有礼物？' },
+    { en: 'Really December already.', cn: '真就十二月了。' },
+    { en: 'Look at this hat.', cn: '看看我这顶帽。' },
+    { en: 'Holiday hello!', cn: '圣诞好！' },
+    { en: 'Holiday plot twist?', cn: '节日彩蛋？' },
+  ],
+  sleep: [
+    { en: 'Hibernating...', cn: '冬眠模式...' },
+    { en: 'Winter nap...', cn: '冬天眯一会儿...' },
+    { en: 'Too cold outside...', cn: '外面太冷了...' },
+    { en: 'Five more minutes...', cn: '再眯五分钟...' },
+    { en: 'Waiting for Santa...', cn: '等圣诞老人中...' },
+    { en: 'Dreaming of snow...', cn: '梦到下雪了...' },
+    { en: 'Cozy blanket mode...', cn: '窝在被子里...' },
+    { en: 'Wake me at Christmas...', cn: '圣诞节再叫我...' },
+  ],
+  play: [
+    { en: 'Merry Christmas!', cn: '圣诞快乐！' },
+    { en: 'Hello December!', cn: '十二月好！' },
+    { en: 'Holiday vibes are on.', cn: '节日氛围到位了。' },
+    { en: 'Warm winter wishes.', cn: '冬日安好。' },
+    { en: 'Welcome back!', cn: '欢迎来玩！' },
+    { en: 'Good to see you.', cn: '十二月又见面了。' },
+    { en: 'Cozy season.', cn: '适合窝着的季节。' },
+    { en: 'Season’s greetings!', cn: '节日快乐！' },
+  ],
+  orbit: [
+    { en: 'Sleigh patrol.', cn: '雪橇巡航中。' },
+    { en: 'One more lap.', cn: '年底再绕一圈。' },
+    { en: 'December orbit.', cn: '十二月巡游中。' },
+    { en: 'Checking the lights.', cn: '看看灯饰亮没亮。' },
+    { en: 'Making the rounds.', cn: '派送快乐中。' },
+    { en: 'Hat still steady.', cn: '帽子没甩掉。' },
+    { en: 'Year-end lap.', cn: '年末最后一圈。' },
+    { en: 'Still moving.', cn: '天冷也继续转。' },
+  ],
+}
+
 function shuffle<T>(values: readonly T[]) {
   const result = [...values]
   for (let index = result.length - 1; index > 0; index -= 1) {
@@ -130,8 +202,11 @@ function drawMotion(queue: Motion[], previous?: Motion) {
   return queue.shift() as Motion
 }
 
-function randomPhraseOrder(motion: Motion) {
-  return shuffle(copyLibrary[motion].map((_, index) => index))
+function randomPhraseOrder(
+  motion: Motion,
+  library: typeof copyLibrary = copyLibrary,
+) {
+  return shuffle(library[motion].map((_, index) => index))
 }
 
 function appendUserName(copy: string, userName: string, language: 'cn' | 'en') {
@@ -159,7 +234,15 @@ function PieceArtwork({ piece }: { piece: Piece }) {
   }
 }
 
-function HongMascot({ piece, motion }: { piece: Piece; motion: Motion }) {
+function HongMascot({
+  piece,
+  motion,
+  isChristmas,
+}: {
+  piece: Piece
+  motion: Motion
+  isChristmas: boolean
+}) {
   const [gaze, setGaze] = useState({ x: 0, y: 0 })
   const geometry = pieces[piece]
   const { center, face } = geometry
@@ -222,9 +305,14 @@ function HongMascot({ piece, motion }: { piece: Piece; motion: Motion }) {
               </g>
             </g>
           </g>
+          {isChristmas && <SantaHat transform={geometry.hatTransform} />}
           <g
             className={styles.decor}
-            transform={`translate(${face.x + 38} ${face.y - 32})`}
+            transform={
+              isChristmas
+                ? `translate(${face.x + 48} ${face.y - 38})`
+                : `translate(${face.x + 38} ${face.y - 32})`
+            }
           >
             <circle className={styles.thoughtDot} cx="0" cy="0" r="4" />
             <circle
@@ -259,6 +347,8 @@ function HongMascot({ piece, motion }: { piece: Piece; motion: Motion }) {
 
 export function HongMascotGreeting({ userName }: { userName?: string }) {
   const { locale } = useRouter()
+  const isChristmas = isChristmasMonth()
+  const activeCopyLibrary = isChristmas ? christmasCopyLibrary : copyLibrary
   const queueRef = useRef<Motion[]>([])
   const initializedRef = useRef(false)
   const copyViewportRef = useRef<HTMLSpanElement>(null)
@@ -275,10 +365,11 @@ export function HongMascotGreeting({ userName }: { userName?: string }) {
     initializedRef.current = true
     const pieceKeys = Object.keys(pieces) as Piece[]
     const motion = drawMotion(queueRef.current)
+    const library = isChristmasMonth() ? christmasCopyLibrary : copyLibrary
     setState({
       piece: pieceKeys[Math.floor(Math.random() * pieceKeys.length)],
       motion,
-      phraseOrder: randomPhraseOrder(motion),
+      phraseOrder: randomPhraseOrder(motion, library),
       revision: 1,
       ready: true,
     })
@@ -290,7 +381,7 @@ export function HongMascotGreeting({ userName }: { userName?: string }) {
       return {
         ...current,
         motion,
-        phraseOrder: randomPhraseOrder(motion),
+        phraseOrder: randomPhraseOrder(motion, activeCopyLibrary),
         revision: current.revision + 1,
       }
     })
@@ -298,7 +389,7 @@ export function HongMascotGreeting({ userName }: { userName?: string }) {
 
   const language = locale === 'cn' ? 'cn' : 'en'
   const words = state.phraseOrder.map((index) => {
-    const copy = copyLibrary[state.motion][index][language]
+    const copy = activeCopyLibrary[state.motion][index][language]
     return userName ? appendUserName(copy, userName, language) : copy
   })
 
@@ -346,7 +437,11 @@ export function HongMascotGreeting({ userName }: { userName?: string }) {
       type="button"
     >
       <span className={styles.mascotSlot}>
-        <HongMascot motion={state.motion} piece={state.piece} />
+        <HongMascot
+          isChristmas={isChristmas}
+          motion={state.motion}
+          piece={state.piece}
+        />
       </span>
       <span className={styles.copyViewport} ref={copyViewportRef}>
         <TypingAnimation

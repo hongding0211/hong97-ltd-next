@@ -1,7 +1,15 @@
 import Link from 'next/link'
 import React from 'react'
 
-export type LogoVariant = 'auto' | 'default' | 'development' | 'pride'
+import { isChristmasMonth, isPrideMonth } from '../../utils/seasonal-theme'
+import SantaHat from './SantaHat'
+
+export type LogoVariant =
+  | 'auto'
+  | 'default'
+  | 'development'
+  | 'pride'
+  | 'christmas'
 
 interface ILogo {
   width?: number
@@ -38,6 +46,7 @@ const LogoShape: React.FC<{ fill?: string }> = ({ fill }) => (
 
 export function resolveLogoVariant(
   variant: LogoVariant,
+  date: Date = new Date(),
 ): Exclude<LogoVariant, 'auto'> {
   if (variant !== 'auto') {
     return variant
@@ -47,9 +56,12 @@ export function resolveLogoVariant(
     return 'development'
   }
 
-  const month = new Date().getMonth()
-  if (month === 5) {
+  if (isPrideMonth(date)) {
     return 'pride'
+  }
+
+  if (isChristmasMonth(date)) {
+    return 'christmas'
   }
 
   return 'default'
@@ -74,6 +86,9 @@ const Logo: React.FC<ILogo> = ({
       height={h}
       viewBox={`0 0 ${LOGO_WIDTH} ${LOGO_HEIGHT}`}
       className={className}
+      style={
+        resolvedVariant === 'christmas' ? { overflow: 'visible' } : undefined
+      }
     >
       {resolvedVariant === 'development' ? (
         <>
@@ -116,6 +131,11 @@ const Logo: React.FC<ILogo> = ({
             </linearGradient>
           </defs>
           <LogoShape fill={`url(#${developmentPatternId})`} />
+        </>
+      ) : resolvedVariant === 'christmas' ? (
+        <>
+          <LogoShape />
+          <SantaHat transform="translate(136 71) rotate(23) scale(1.06)" />
         </>
       ) : (
         <LogoShape />

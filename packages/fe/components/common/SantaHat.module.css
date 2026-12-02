@@ -1,0 +1,52 @@
+.hat {
+  transform-box: fill-box;
+  transform-origin: 45% 88%;
+  will-change: transform;
+}
+
+.pom {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.animatedHat {
+  animation: santa-hat-sway 3.2s ease-in-out infinite;
+}
+
+.animatedPom {
+  animation: santa-hat-pom-sway 3.2s ease-in-out infinite;
+}
+
+@keyframes santa-hat-sway {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  35% {
+    transform: rotate(3.4deg) translateY(-1.2px);
+  }
+  72% {
+    transform: rotate(-1.6deg) translateY(0.4px);
+  }
+}
+
+@keyframes santa-hat-pom-sway {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  40% {
+    transform: translate(1.8px, 2.8px);
+  }
+  78% {
+    transform: translate(-0.8px, -0.8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hat,
+  .pom {
+    animation: none !important;
+  }
+}
