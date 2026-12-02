@@ -24,3 +24,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+The optional `?cursor=naiwa` cursor easter egg uses cropped/resized raster assets
+derived from the `normal_select.png`, `link_select.png`, and `text_select.png`
+master images in `WUCEYWE/naiwa-cursors`:
+https://github.com/WUCEYWE/naiwa-cursors

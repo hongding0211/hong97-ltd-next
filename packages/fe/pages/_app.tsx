@@ -11,7 +11,10 @@ import 'photoswipe/style.css'
 import { Toaster } from 'sonner'
 import { resolveLogoVariant } from '../components/common/Logo'
 import { GeneralProvider } from '../components/hoc/general-context/GeneralProvider'
+import { useCursorEasterEgg } from '../hooks/useCursorEasterEgg'
+import { usePreservedQueryNavigation } from '../hooks/usePreservedQueryNavigation'
 import '../styles/code.css'
+import '../styles/cursor-easter-egg.css'
 import '../styles/globals.css'
 import '../styles/nprogress.css'
 import '../styles/tiptap.css'
@@ -42,6 +45,9 @@ function App(props: CustomAppProps) {
   const logoVariant = resolveLogoVariant('auto')
 
   const { t } = useTranslation('toast')
+
+  useCursorEasterEgg(router)
+  usePreservedQueryNavigation()
 
   /** Configure NProgress */
   useEffect(() => {

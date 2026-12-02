@@ -1,0 +1,125 @@
+/* Naiwa (奶蛙) 3-state custom cursor easter egg (?cursor=naiwa). */
+
+html[data-cursor-theme='naiwa'],
+html[data-cursor-theme='naiwa'] body,
+html[data-cursor-theme='naiwa'] :where(.cursor-default, .cursor-auto) {
+  cursor: url('/cursors/naiwa/normal-64.png') 7 1, default;
+  cursor: -webkit-image-set(
+      url('/cursors/naiwa/normal-64.png') 1x,
+      url('/cursors/naiwa/normal-128.png') 2x
+    )
+    7 1,
+    default;
+  cursor: image-set(
+      url('/cursors/naiwa/normal-64.png') 1x,
+      url('/cursors/naiwa/normal-128.png') 2x
+    )
+    7 1,
+    default;
+}
+
+html[data-cursor-theme='naiwa']
+  :where(
+    p,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    li,
+    blockquote,
+    pre,
+    code,
+    td,
+    th,
+    dd,
+    dt,
+    figcaption,
+    .cursor-text
+  ) {
+  cursor: url('/cursors/naiwa/text-64.png') 27 32, text;
+  cursor: -webkit-image-set(
+      url('/cursors/naiwa/text-64.png') 1x,
+      url('/cursors/naiwa/text-128.png') 2x
+    )
+    27 32,
+    text;
+  cursor: image-set(
+      url('/cursors/naiwa/text-64.png') 1x,
+      url('/cursors/naiwa/text-128.png') 2x
+    )
+    27 32,
+    text;
+}
+
+html[data-cursor-theme='naiwa']
+  :where(
+    a[href],
+    a[href] *,
+    button:not(:disabled),
+    button:not(:disabled) *,
+    [role='button']:not([aria-disabled='true']),
+    [role='button']:not([aria-disabled='true']) *,
+    [role='link'],
+    [role='link'] *,
+    [role='tab'],
+    [role='tab'] *,
+    [role='menuitem'],
+    [role='menuitem'] *,
+    summary,
+    summary *,
+    label[for],
+    label[for] *,
+    select:not(:disabled),
+    input[type='button']:not(:disabled),
+    input[type='submit']:not(:disabled),
+    input[type='reset']:not(:disabled),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    input[type='file']:not(:disabled),
+    .cursor-pointer,
+    .cursor-pointer *
+  ) {
+  cursor: url('/cursors/naiwa/link-64.png') 1 10, pointer;
+  cursor: -webkit-image-set(
+      url('/cursors/naiwa/link-64.png') 1x,
+      url('/cursors/naiwa/link-128.png') 2x
+    )
+    1 10,
+    pointer;
+  cursor: image-set(
+      url('/cursors/naiwa/link-64.png') 1x,
+      url('/cursors/naiwa/link-128.png') 2x
+    )
+    1 10,
+    pointer;
+}
+
+html[data-cursor-theme='naiwa']
+  :where(
+    input:not([type='button']):not([type='submit']):not([type='reset']):not(
+        [type='checkbox']
+      ):not([type='radio']):not([type='range']):not([type='file']):not(
+        [type='color']
+      ),
+    textarea,
+    [contenteditable='true'],
+    [contenteditable=''],
+    .ProseMirror,
+    .cursor-text
+  ) {
+  cursor: url('/cursors/naiwa/text-64.png') 27 32, text;
+  cursor: -webkit-image-set(
+      url('/cursors/naiwa/text-64.png') 1x,
+      url('/cursors/naiwa/text-128.png') 2x
+    )
+    27 32,
+    text;
+  cursor: image-set(
+      url('/cursors/naiwa/text-64.png') 1x,
+      url('/cursors/naiwa/text-128.png') 2x
+    )
+    27 32,
+    text;
+}
