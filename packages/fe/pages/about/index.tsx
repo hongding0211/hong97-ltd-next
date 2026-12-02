@@ -9,18 +9,24 @@ import { useUser } from '@hooks/useUser'
 import Link from 'next/link'
 import { HongMascotGreeting } from '../../components/about/HongMascotGreeting'
 import AppLayout from '../../components/app-layout/AppLayout'
+import { resolveLogoVariant } from '../../components/common/Logo'
 
 function About() {
   const { t } = useTranslation('about')
   const user = useUser()
   const userName = user?.profile?.name
+  const navbarLogoVariant =
+    resolveLogoVariant('auto') === 'christmas' ? 'default' : 'auto'
 
   return (
     <>
       <Head>
         <title>{t('title')}</title>
       </Head>
-      <AppLayout className="flex flex-col flex-1 mb-[-3svh]">
+      <AppLayout
+        className="flex flex-col flex-1 mb-[-3svh]"
+        logoVariant={navbarLogoVariant}
+      >
         <div
           className={cx(
             'flex flex-col max-w-2xl mx-auto flex-1',

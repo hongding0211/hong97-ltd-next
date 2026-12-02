@@ -15,7 +15,7 @@ import { useRouter } from 'next/router'
 import { menuConfig } from '../../config'
 import Avatar from '../common/Avatar'
 import Divider from '../common/Divider'
-import Logo from '../common/Logo'
+import Logo, { type LogoVariant } from '../common/Logo'
 import { GeneralContext } from '../hoc/general-context/GeneralContext'
 import NavButtons from './NavButtons'
 
@@ -31,6 +31,7 @@ interface IAppLayout {
   hideNavBar?: boolean
   className?: string
   visualViewportSticky?: boolean
+  logoVariant?: LogoVariant
 }
 
 const AppLayout: React.FC<IAppLayout> = (props) => {
@@ -90,7 +91,11 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
     <div ref={rootRef} className="text-neutral-900 dark:text-neutral-50">
       {!hideNavBar && (
         <nav className="sticky top-[var(--app-viewport-offset-top,0px)] z-20 flex h-[64px] items-center justify-between bg-white/[0.5] px-5 backdrop-blur-xl backdrop-saturate-150 dark:bg-black/[0.8]">
-          <Logo width={20} className="fill-neutral-800 dark:fill-neutral-100" />
+          <Logo
+            width={20}
+            variant={props.logoVariant}
+            className="fill-neutral-800 dark:fill-neutral-100"
+          />
           <button
             type="button"
             aria-controls="mobile-navigation-menu"

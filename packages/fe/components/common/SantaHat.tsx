@@ -15,17 +15,12 @@ export const SantaHat: React.FC<SantaHatProps> = ({
   <g transform={transform}>
     <g className={cx(styles.hat, animated && styles.animatedHat)}>
       <path
-        d="M-34 -3C-34 -36 -8 -60 13 -59C31 -58 45 -39 49 -18L26 -29C29 -19 32 -10 34 -3Z"
+        d="M-34 -2C-32 -36 -9 -58 13 -57C33 -56 47 -38 49 -16L40 -14C38 -20 34 -24 29 -24C31 -16 33 -9 34 -2Z"
         fill="#dc2626"
-      />
-      <path
-        d="M26 -29C34 -24 41 -20 49 -18C40 -12 28 -14 23 -20Z"
-        fill="#b91c1c"
-        opacity="0.7"
       />
       <g className={cx(styles.pom, animated && styles.animatedPom)}>
         <circle
-          cx="49"
+          cx="48"
           cy="-13"
           r="11.5"
           fill="#fafafa"

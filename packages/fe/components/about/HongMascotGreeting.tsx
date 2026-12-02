@@ -22,6 +22,7 @@ const pieces = {
     offsetY: -34,
     scale: 0.88,
     hatTransform: 'translate(47 35) rotate(32) scale(0.74)',
+    christmasDecor: { x: 94, y: 24 },
   },
   O: {
     viewBox: '0 0 114 114',
@@ -30,6 +31,7 @@ const pieces = {
     offsetY: 0,
     scale: 1,
     hatTransform: 'translate(71 13) rotate(20) scale(0.82)',
+    christmasDecor: { x: 116, y: -4 },
   },
   N: {
     viewBox: '0 0 93 119',
@@ -38,6 +40,7 @@ const pieces = {
     offsetY: -18,
     scale: 0.94,
     hatTransform: 'translate(53 19) rotate(-10) scale(0.70)',
+    christmasDecor: { x: 96, y: -12 },
   },
   G: {
     viewBox: '0 0 102 146',
@@ -46,6 +49,7 @@ const pieces = {
     offsetY: -8,
     scale: 0.92,
     hatTransform: 'translate(63 11) rotate(20) scale(0.73)',
+    christmasDecor: { x: 106, y: -4 },
   },
 } as const
 
@@ -310,7 +314,7 @@ function HongMascot({
             className={styles.decor}
             transform={
               isChristmas
-                ? `translate(${face.x + 48} ${face.y - 38})`
+                ? `translate(${geometry.christmasDecor.x} ${geometry.christmasDecor.y})`
                 : `translate(${face.x + 38} ${face.y - 32})`
             }
           >

@@ -131,6 +131,26 @@ test('favicon-christmas.svg is valid XML with scheme A Santa hat colors', () => 
   assert.match(svg, /<\/svg>\s*$/)
   assert.ok(svg.includes('#dc2626'))
   assert.ok(svg.includes('#fafafa'))
+  assert.ok(!svg.includes('#b91c1c'))
+})
+
+test('SantaHat.tsx uses clean flat crimson without underside shadow wedge', () => {
+  const santaHatSrc = fs.readFileSync(
+    path.join(root, 'components/common/SantaHat.tsx'),
+    'utf8',
+  )
+  assert.ok(santaHatSrc.includes('#dc2626'))
+  assert.ok(!santaHatSrc.includes('#b91c1c'))
+})
+
+test('pages/about/index.tsx suppresses christmas navbar hat without breaking pride or dev', () => {
+  const aboutSrc = fs.readFileSync(
+    path.join(root, 'pages/about/index.tsx'),
+    'utf8',
+  )
+  assert.ok(aboutSrc.includes("resolveLogoVariant('auto') === 'christmas'"))
+  assert.ok(aboutSrc.includes("? 'default' : 'auto'"))
+  assert.ok(aboutSrc.includes('logoVariant={navbarLogoVariant}'))
 })
 
 test('Logo.tsx wires christmas variant with overflow visible and SantaHat', () => {
