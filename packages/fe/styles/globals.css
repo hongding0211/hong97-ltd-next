@@ -222,7 +222,8 @@ html {
   :where(blockquote a):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
   color: inherit;
   font-weight: inherit;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .prose
