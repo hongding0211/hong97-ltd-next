@@ -3,17 +3,22 @@ import {
   AvatarFallback,
 } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
-import { UserResponseDto } from '@server/modules/user/dto/user.response.dto'
+import type { UserResponseDto } from '@server/modules/user/dto/user.response.dto'
 import { getImageUrlMeta } from '@utils/image-core.cjs'
+import { resolveProfileCardUserId } from '@utils/public-profile'
 import { UserRound } from 'lucide-react'
 import React, { useMemo, useState } from 'react'
+import { PhotoSwipeImageTrigger } from './PhotoSwipeImageTrigger'
 import { SiteImage } from './SiteImage'
+import { UserProfileLink } from './UserProfileLink'
 
-interface IAvatar {
+export interface IAvatar {
   user?: InstanceType<typeof UserResponseDto>
   borderWidth?: number
   className?: string
   width?: number
+  disableProfileCard?: boolean
+  previewOnClick?: boolean
 }
 
 const COLOR_PALLETTE = [
@@ -28,7 +33,19 @@ const COLOR_PALLETTE = [
   '#c2d11b',
 ]
 
-function AvatarPhoto({ src, width }: { src: string; width: number }) {
+function AvatarPhoto({
+  src,
+  width,
+  onDimensions,
+}: {
+  src: string
+  width: number
+  onDimensions?: (dimensions: {
+    src: string
+    width: number
+    height: number
+  }) => void
+}) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   return (
@@ -39,7 +56,17 @@ function AvatarPhoto({ src, width }: { src: string; width: number }) {
         fill
         sizes={`${width}px`}
         className="object-cover !m-0"
-        onLoad={() => setLoadedSrc(src)}
+        onLoad={(event) => {
+          setLoadedSrc(src)
+          const { naturalWidth, naturalHeight } = event.currentTarget
+          if (naturalWidth > 0 && naturalHeight > 0) {
+            onDimensions?.({
+              src,
+              width: naturalWidth,
+              height: naturalHeight,
+            })
+          }
+        }}
         onError={() => setFailedSrc(src)}
       />
       {(failedSrc === src || (loadedSrc !== src && !getImageUrlMeta(src))) && (
@@ -60,14 +87,39 @@ const getIdxFromString = (str: string) => {
 }
 
 const Avatar: React.FC<IAvatar> = (props) => {
-  const { user, className, borderWidth = 2, width = 36 } = props
+  const {
+    user,
+    className,
+    borderWidth = 2,
+    width = 36,
+    disableProfileCard = false,
+    previewOnClick = false,
+  } = props
+
+  const [naturalDimensions, setNaturalDimensions] = useState<{
+    src: string
+    width: number
+    height: number
+  } | null>(null)
+
+  const avatarSrc = user?.profile.avatar
+  const matchedDims =
+    avatarSrc && naturalDimensions?.src === avatarSrc
+      ? naturalDimensions
+      : undefined
 
   const subComponent = useMemo(() => {
-    if (user?.profile.avatar) {
-      return <AvatarPhoto src={user.profile.avatar} width={width} />
+    if (avatarSrc) {
+      return (
+        <AvatarPhoto
+          src={avatarSrc}
+          width={width}
+          onDimensions={setNaturalDimensions}
+        />
+      )
     }
 
-    if (user && !user.profile.avatar) {
+    if (user && !avatarSrc) {
       return (
         <div
           className={
@@ -89,9 +141,9 @@ const Avatar: React.FC<IAvatar> = (props) => {
         <UserRound className="w-[60%] h-[60%]" />
       </AvatarFallback>
     )
-  }, [user, width])
+  }, [avatarSrc, user, width])
 
-  return (
+  const avatarElement = (
     <AvatarComponent
       className={cn(className, 'border-neutral-200 dark:border-neutral-800')}
       style={{
@@ -103,6 +155,36 @@ const Avatar: React.FC<IAvatar> = (props) => {
       {subComponent}
     </AvatarComponent>
   )
+
+  if (previewOnClick && avatarSrc) {
+    return (
+      <PhotoSwipeImageTrigger
+        src={avatarSrc}
+        width={matchedDims?.width}
+        height={matchedDims?.height}
+        className="inline-flex shrink-0 rounded-full"
+      >
+        {avatarElement}
+      </PhotoSwipeImageTrigger>
+    )
+  }
+
+  if (
+    !previewOnClick &&
+    !disableProfileCard &&
+    resolveProfileCardUserId({ user })
+  ) {
+    return (
+      <UserProfileLink
+        user={user}
+        className="inline-flex shrink-0 rounded-full"
+      >
+        {avatarElement}
+      </UserProfileLink>
+    )
+  }
+
+  return avatarElement
 }
 
 export default Avatar

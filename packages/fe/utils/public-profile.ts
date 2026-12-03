@@ -100,3 +100,40 @@ export function resolveProfileViewState({
     shouldRedirectToLogin,
   }
 }
+
+/**
+ * Builds the public profile path for a valid user ID under the active locale.
+ */
+export function buildPublicProfileHref(
+  userId: string | undefined,
+  locale?: string,
+): string | null {
+  const validUid = parseProfileUidParam(userId)
+  if (!validUid) {
+    return null
+  }
+  const encodedUid = encodeURIComponent(validUid)
+  return locale === 'cn'
+    ? `/cn/sso/profile/${encodedUid}`
+    : `/sso/profile/${encodedUid}`
+}
+
+/**
+ * Resolves the target user ID when opening a profile card is permitted.
+ */
+export function resolveProfileCardUserId({
+  userId,
+  user,
+  anonymous,
+  disableProfileCard,
+}: {
+  userId?: string
+  user?: Pick<UserResponseDto, 'userId'> | null
+  anonymous?: boolean
+  disableProfileCard?: boolean
+}): string | null {
+  if (disableProfileCard || anonymous) {
+    return null
+  }
+  return parseProfileUidParam(userId ?? user?.userId)
+}

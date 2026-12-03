@@ -7,8 +7,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import Avatar from '@components/common/Avatar'
+import { UserProfileLink } from '@components/common/UserProfileLink'
 import { useUser } from '@hooks/useUser'
 import { CommentsResponseDto } from '@server/modules/blog/dto/comment.dto'
+import { resolveProfileCardUserId } from '@utils/public-profile'
 import { time as timeUtil } from '@utils/time'
 import { useTranslation } from 'next-i18next'
 import React, { useState } from 'react'
@@ -35,6 +37,7 @@ const Comment: React.FC<
   const {
     content,
     user,
+    anonymous,
     name,
     time,
     onDelete,
@@ -49,6 +52,7 @@ const Comment: React.FC<
   const currentUser = useUser()
   const { t } = useTranslation('blog')
   const { t: tCommon } = useTranslation('common')
+  const canOpenProfile = Boolean(resolveProfileCardUserId({ user, anonymous }))
   const showDelete =
     !deleted &&
     ((user?.userId && currentUser?.userId === user.userId) ||
@@ -71,20 +75,34 @@ const Comment: React.FC<
       <div className="flex flex-col gap-1.5 text-neutral-600 dark:text-neutral-400">
         {!deleted && (
           <div className="flex items-center gap-1.5">
-            <Avatar
-              user={{
-                ...user,
-                profile: {
-                  ...user?.profile,
-                  name,
-                },
-              }}
-              width={18}
-              borderWidth={1}
-            />
-            <div className="text-sm text-neutral-500 dark:text-neutral-400">
-              {name}
-            </div>
+            <UserProfileLink
+              user={user}
+              anonymous={anonymous}
+              className="inline-flex items-center gap-1.5"
+              linkClassName="group"
+            >
+              <Avatar
+                user={{
+                  ...user,
+                  profile: {
+                    ...user?.profile,
+                    name,
+                  },
+                }}
+                width={18}
+                borderWidth={1}
+                disableProfileCard
+              />
+              <div
+                className={`text-sm text-neutral-500 dark:text-neutral-400 ${
+                  canOpenProfile
+                    ? 'group-hover:text-neutral-900 group-hover:underline dark:group-hover:text-neutral-100'
+                    : ''
+                }`}
+              >
+                {name}
+              </div>
+            </UserProfileLink>
           </div>
         )}
         {isReply ? (

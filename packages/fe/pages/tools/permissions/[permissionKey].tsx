@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import AppLayout from '@components/app-layout/AppLayout'
+import { UserProfileLink } from '@components/common/UserProfileLink'
 import { PermissionUsersResponseDto } from '@server/modules/permissions/dto/permission.dto'
 import { http } from '@services/http'
 import { toast } from '@utils/toast'
@@ -318,9 +319,13 @@ function PermissionUsers({
                                   className="flex items-center justify-between gap-x-4 py-3.5"
                                 >
                                   <div className="min-w-0">
-                                    <div className="truncate text-sm font-medium">
+                                    <UserProfileLink
+                                      user={user}
+                                      className="inline-block max-w-full truncate text-sm font-medium"
+                                      linkClassName="hover:underline"
+                                    >
                                       {user.profile.name}
-                                    </div>
+                                    </UserProfileLink>
                                     <div className="mt-0.5 truncate font-mono text-xs text-neutral-400">
                                       {user.userId}
                                     </div>
@@ -408,9 +413,13 @@ function PermissionUsers({
                       className="flex items-center justify-between gap-x-4 py-3.5"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">
+                        <UserProfileLink
+                          user={user}
+                          className="inline-block max-w-full truncate text-sm font-medium"
+                          linkClassName="hover:underline"
+                        >
                           {user.profile.name}
-                        </div>
+                        </UserProfileLink>
                         <div className="mt-0.5 truncate font-mono text-xs text-neutral-400">
                           {user.userId}
                         </div>

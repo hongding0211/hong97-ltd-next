@@ -11,6 +11,7 @@ import { Circle } from 'lucide-react'
 import photoswipe from 'photoswipe'
 import PhotoSwipeLightbox from 'photoswipe/lightbox'
 import React, { useEffect, useId, useRef, useState } from 'react'
+import { SITE_PHOTOSWIPE_OPTIONS } from '../PhotoSwipeImageTrigger'
 import { SiteImage } from '../SiteImage'
 import { LivePhoto } from '../live-photo'
 
@@ -180,11 +181,7 @@ export const ImagesV2: React.FC<ImagesV2Props> = (props) => {
       gallery: '#' + galleryId,
       children: 'a',
       pswpModule: photoswipe,
-      zoom: false,
-      close: false,
-      arrowPrev: false,
-      arrowNext: false,
-      bgOpacity: 0.95,
+      ...SITE_PHOTOSWIPE_OPTIONS,
     })
     lightbox.init()
     const handlerFn = (e: any) => {

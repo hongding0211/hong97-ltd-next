@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { UserProfileLink } from '@components/common/UserProfileLink'
 import { useLogin } from '@hooks/useLogin'
 import { emitter } from '@utils/emitter'
 import { useTranslation } from 'next-i18next'
@@ -44,6 +45,7 @@ const TrashCommentItem: React.FC<
   const {
     content,
     userId,
+    anonymous,
     name,
     onDelete,
     onReply,
@@ -63,6 +65,16 @@ const TrashCommentItem: React.FC<
   return (
     <>
       <div className="text-neutral-600 dark:text-neutral-400 text-sm">
+        {!deleted && (
+          <UserProfileLink
+            userId={userId}
+            anonymous={anonymous}
+            className="mr-1 font-medium"
+            linkClassName="hover:text-neutral-900 hover:underline dark:hover:text-neutral-100"
+          >
+            {name}
+          </UserProfileLink>
+        )}
         <button
           type="button"
           onClick={() => onReply?.(commentId)}
@@ -70,9 +82,9 @@ const TrashCommentItem: React.FC<
           onPointerUp={() => setPressed(false)}
           onPointerCancel={() => setPressed(false)}
           onPointerLeave={() => setPressed(false)}
-          className={`-mx-1 inline-block touch-manipulation rounded px-1 text-left align-baseline transition-all duration-100 ease-out ${
+          className={`-mx-0.5 inline touch-manipulation rounded px-0.5 text-left align-baseline transition-colors duration-100 ease-out ${
             pressed
-              ? 'scale-[0.98] bg-neutral-300/70 opacity-70 dark:bg-neutral-700/80'
+              ? 'bg-neutral-300/70 opacity-70 dark:bg-neutral-700/80'
               : 'hover:bg-neutral-200/60 dark:hover:bg-neutral-800/80'
           }`}
         >
@@ -80,7 +92,6 @@ const TrashCommentItem: React.FC<
             <span className="italic opacity-60">{t('comment.deleted')}</span>
           ) : (
             <>
-              <span className="mr-1 font-medium">{name}</span>
               {replyToName && (
                 <span className="text-neutral-400 dark:text-neutral-500">
                   @{replyToName}：

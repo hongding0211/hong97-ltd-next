@@ -385,7 +385,12 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
 
   const renderProfileAvatar = (width: number, buttonPosition: string) => (
     <div className="relative mb-8" style={{ width, height: width }}>
-      <Avatar user={displayedUser ?? undefined} width={width} />
+      <Avatar
+        user={displayedUser ?? undefined}
+        width={width}
+        disableProfileCard
+        previewOnClick
+      />
       {canEdit && (
         <Button
           type="button"

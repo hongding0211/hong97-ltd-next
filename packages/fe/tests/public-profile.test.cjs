@@ -393,9 +393,15 @@ test('ProfileView renders read-only public profiles without edit controls and ke
     '@/components/ui/textarea': { Textarea: Marker('Textarea') },
     '@components/app-layout/AppLayout': ({ children }) =>
       React.createElement('main', null, children),
-    '@components/common/Avatar': ({ user }) =>
+    '@components/common/Avatar': ({
+      user,
+      disableProfileCard,
+      previewOnClick,
+    }) =>
       React.createElement('div', {
         'data-avatar-user': user?.userId ?? 'none',
+        'data-disable-profile-card': String(Boolean(disableProfileCard)),
+        'data-preview-on-click': String(Boolean(previewOnClick)),
       }),
     '@components/common/image-crop/ImageCrop': Marker('ImageCrop'),
     '@components/sso/modify-password': Marker('ModifyPassword'),
@@ -471,6 +477,8 @@ test('ProfileView renders read-only public profiles without edit controls and ke
     assert.match(html, /genderEnum\.female/)
     assert.match(html, /Public bio text/)
     assert.match(html, /data-avatar-user="target-uid"/)
+    assert.match(html, /data-disable-profile-card="true"/)
+    assert.match(html, /data-preview-on-click="true"/)
     assert.doesNotMatch(html, /updateAvatar/)
     assert.doesNotMatch(html, /editProfile/)
     assert.doesNotMatch(html, /changePassword/)

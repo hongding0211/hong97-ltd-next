@@ -171,7 +171,12 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
                   className="ml-[-15px] mr-[-10px] flex items-center cursor-pointer text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded-md p-1.5"
                   onClick={handleClickAvatar}
                 >
-                  <Avatar user={user} width={20} borderWidth={1} />
+                  <Avatar
+                    user={user}
+                    width={20}
+                    borderWidth={1}
+                    disableProfileCard
+                  />
                   <span className="ml-2 text-sm">
                     {truncate(user.profile.name)}
                   </span>
@@ -308,7 +313,12 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
                             'text-neutral-500 dark:text-neutral-400 flex position items-center cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded-md p-1.5'
                           }
                         >
-                          <Avatar user={user} width={20} borderWidth={1} />
+                          <Avatar
+                            user={user}
+                            width={20}
+                            borderWidth={1}
+                            disableProfileCard
+                          />
                           <span className="ml-2 text-sm relative top-[-1px]">
                             {truncate(user.profile.name)}
                           </span>
