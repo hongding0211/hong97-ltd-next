@@ -222,6 +222,7 @@ test('UserProfileLink opens registered users in a new tab and renders non-link s
     registeredHtml,
     /^<a[^>]*href="\/sso\/profile\/u1"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Hong<\/a>$/,
   )
+  assert.match(registeredHtml, /class="[^"]*\bnot-prose\b[^"]*\bno-underline\b/)
 
   const disabledHtml = ReactDOMServer.renderToStaticMarkup(
     React.createElement(
@@ -356,6 +357,8 @@ test('Blog Comments link registered authors in a new tab without nesting and ski
   )
   assert.doesNotMatch(html, /RandomGuest<\/div><\/a>/)
   assert.doesNotMatch(html, /deleted-user/)
+  assert.match(html, /class="[^"]*\bgroup-hover:underline\b/)
+  assert.doesNotMatch(html, /group-hover:text-neutral-900/)
 })
 
 test('TrashComments link registered authors outside the reply button and leave anonymous/deleted entries plain', () => {
@@ -397,6 +400,12 @@ test('TrashComments link registered authors outside the reply button and leave a
   )
   assert.doesNotMatch(html, /<button\b[\s\S]*?<a\b/)
   assert.match(html, /<\/a><button\b/)
+  assert.match(anchors[0], /class="[^"]*\bgroup\b/)
+  assert.match(html, /<span class="group-hover:underline">TrashAuthor<\/span>/)
+  assert.doesNotMatch(
+    html,
+    /<span class="[^"]*\bgroup\b[^"]*"><span class="group-hover:underline">TempVisitor<\/span><\/span>/,
+  )
 })
 
 test('AppLayout, ProfileView, ImagesV2, and Permissions page wire profile link & PhotoSwipe options properly', () => {

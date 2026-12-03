@@ -70,9 +70,9 @@ const TrashCommentItem: React.FC<
             userId={userId}
             anonymous={anonymous}
             className="mr-1 font-medium"
-            linkClassName="hover:text-neutral-900 hover:underline dark:hover:text-neutral-100"
+            linkClassName="group"
           >
-            {name}
+            <span className="group-hover:underline">{name}</span>
           </UserProfileLink>
         )}
         <button

@@ -322,9 +322,11 @@ function PermissionUsers({
                                     <UserProfileLink
                                       user={user}
                                       className="inline-block max-w-full truncate text-sm font-medium"
-                                      linkClassName="hover:underline"
+                                      linkClassName="group"
                                     >
-                                      {user.profile.name}
+                                      <span className="group-hover:underline">
+                                        {user.profile.name}
+                                      </span>
                                     </UserProfileLink>
                                     <div className="mt-0.5 truncate font-mono text-xs text-neutral-400">
                                       {user.userId}
@@ -416,9 +418,11 @@ function PermissionUsers({
                         <UserProfileLink
                           user={user}
                           className="inline-block max-w-full truncate text-sm font-medium"
-                          linkClassName="hover:underline"
+                          linkClassName="group"
                         >
-                          {user.profile.name}
+                          <span className="group-hover:underline">
+                            {user.profile.name}
+                          </span>
                         </UserProfileLink>
                         <div className="mt-0.5 truncate font-mono text-xs text-neutral-400">
                           {user.userId}

@@ -95,9 +95,7 @@ const Comment: React.FC<
               />
               <div
                 className={`text-sm text-neutral-500 dark:text-neutral-400 ${
-                  canOpenProfile
-                    ? 'group-hover:text-neutral-900 group-hover:underline dark:group-hover:text-neutral-100'
-                    : ''
+                  canOpenProfile ? 'group-hover:underline' : ''
                 }`}
               >
                 {name}

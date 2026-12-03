@@ -52,7 +52,11 @@ export const UserProfileLink: React.FC<UserProfileLinkProps> = ({
       target="_blank"
       rel="noopener noreferrer"
       onClick={stopPropagation ? (e) => e.stopPropagation() : undefined}
-      className={cn('cursor-pointer', className, linkClassName)}
+      className={cn(
+        'not-prose cursor-pointer no-underline',
+        className,
+        linkClassName,
+      )}
     >
       {children}
     </a>
