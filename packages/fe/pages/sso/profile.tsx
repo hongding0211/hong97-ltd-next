@@ -37,6 +37,11 @@ import {
 } from '@services/sso/source-config'
 import { useAppStore } from '@stores/general'
 import { uploadImage } from '@utils/oss'
+import {
+  normalizeBirthdayTimestamp,
+  resolveSelectedBirthdayTimestamp,
+  toValidBirthdayDate,
+} from '@utils/profile-birthday'
 import { time } from '@utils/time'
 import { toast } from '@utils/toast'
 import { enUS, zhCN } from 'date-fns/locale'
@@ -268,7 +273,7 @@ export const Profile: React.FC<IProfileProps> = (props) => {
       .patch('PatchProfile', {
         name: _name,
         gender,
-        birthday: birthday || undefined,
+        birthday: normalizeBirthdayTimestamp(birthday),
         bio: bio.trim() || '',
       })
       .then((v) => {
@@ -290,9 +295,23 @@ export const Profile: React.FC<IProfileProps> = (props) => {
   const syncProfileEditingFields = useCallback(() => {
     setName(user?.profile.name || '')
     setGender(user?.profile.gender || '')
-    setBirthday(new Date(user?.profile.birthday).valueOf())
+    setBirthday(normalizeBirthdayTimestamp(user?.profile.birthday))
     setBio(user?.profile.bio || '')
   }, [user])
+
+  const selectedBirthday = useMemo(
+    () => toValidBirthdayDate(birthday),
+    [birthday],
+  )
+  const savedBirthday = useMemo(
+    () =>
+      toValidBirthdayDate(normalizeBirthdayTimestamp(user?.profile?.birthday)),
+    [user?.profile?.birthday],
+  )
+
+  const handleSelectBirthday = useCallback((value: Date | undefined) => {
+    setBirthday((prev) => resolveSelectedBirthdayTimestamp(value, prev))
+  }, [])
 
   const handleCancelEditing = () => {
     setProfileEditing(false)
@@ -307,6 +326,44 @@ export const Profile: React.FC<IProfileProps> = (props) => {
       })
     }
   }
+
+  const renderBirthdayEditor = () => (
+    <ProfileEditItem label={t('birthday')}>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant={'outline'}
+            className={cn(
+              'w-full justify-start text-left font-normal',
+              !selectedBirthday && 'text-muted-foreground',
+            )}
+          >
+            {selectedBirthday ? (
+              time.format(selectedBirthday)
+            ) : (
+              <span>{t('birthday')}</span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          avoidCollisions={false}
+          className="flex w-auto flex-col space-y-2 p-2"
+        >
+          <div className="rounded-md border">
+            <Calendar
+              mode="single"
+              required
+              selected={selectedBirthday}
+              defaultMonth={selectedBirthday}
+              onSelect={handleSelectBirthday}
+              locale={locale === 'cn' ? zhCN : enUS}
+            />
+          </div>
+        </PopoverContent>
+      </Popover>
+    </ProfileEditItem>
+  )
 
   const renderEditableAvatar = (width: number, buttonPosition: string) => (
     <div className="relative mb-8" style={{ width, height: width }}>
@@ -522,40 +579,7 @@ export const Profile: React.FC<IProfileProps> = (props) => {
                     </Select>
                   </ProfileEditItem>
                 </div>
-                <div className="w-[320px]">
-                  <ProfileEditItem label={t('birthday')}>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant={'outline'}
-                          className={cn(
-                            'w-full justify-start text-left font-normal',
-                            !birthday && 'text-muted-foreground',
-                          )}
-                        >
-                          {birthday ? (
-                            time.format(birthday)
-                          ) : (
-                            <span>{t('birthday')}</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        avoidCollisions={false}
-                        className="flex w-auto flex-col space-y-2 p-2"
-                      >
-                        <div className="rounded-md border">
-                          <Calendar
-                            mode="single"
-                            selected={new Date(birthday ?? Date.now())}
-                            onSelect={(v) => setBirthday(v.valueOf())}
-                            locale={locale === 'cn' ? zhCN : enUS}
-                          />
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </ProfileEditItem>
-                </div>
+                <div className="w-[320px]">{renderBirthdayEditor()}</div>
                 <div className="w-[320px]">
                   <ProfileEditItem label={t('bio')}>
                     <Textarea
@@ -584,11 +608,7 @@ export const Profile: React.FC<IProfileProps> = (props) => {
                 />
                 <ProfileItem
                   label={t('birthday')}
-                  value={
-                    user?.profile?.birthday
-                      ? time.format(user?.profile?.birthday)
-                      : ''
-                  }
+                  value={savedBirthday ? time.format(savedBirthday) : ''}
                 />
                 <ProfileItem label={t('bio')} value={user?.profile.bio} />
               </>
@@ -644,40 +664,7 @@ export const Profile: React.FC<IProfileProps> = (props) => {
                       </Select>
                     </ProfileEditItem>
                   </div>
-                  <div className="col-span-2">
-                    <ProfileEditItem label={t('birthday')}>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant={'outline'}
-                            className={cn(
-                              'w-full justify-start text-left font-normal',
-                              !birthday && 'text-muted-foreground',
-                            )}
-                          >
-                            {birthday ? (
-                              time.format(birthday)
-                            ) : (
-                              <span>{t('birthday')}</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent
-                          avoidCollisions={false}
-                          className="flex w-auto flex-col space-y-2 p-2"
-                        >
-                          <div className="rounded-md border">
-                            <Calendar
-                              mode="single"
-                              selected={new Date(birthday ?? Date.now())}
-                              onSelect={(v) => setBirthday(v.valueOf())}
-                              locale={locale === 'cn' ? zhCN : enUS}
-                            />
-                          </div>
-                        </PopoverContent>
-                      </Popover>
-                    </ProfileEditItem>
-                  </div>
+                  <div className="col-span-2">{renderBirthdayEditor()}</div>
                   <div className="col-span-2">
                     <ProfileEditItem label={t('bio')}>
                       <Textarea
@@ -701,11 +688,7 @@ export const Profile: React.FC<IProfileProps> = (props) => {
                   />
                   <ProfileItem
                     label={t('birthday')}
-                    value={
-                      user?.profile?.birthday
-                        ? time.format(user?.profile?.birthday)
-                        : ''
-                    }
+                    value={savedBirthday ? time.format(savedBirthday) : ''}
                   />
                   <div className="col-span-2">
                     <ProfileItem label={t('bio')} value={user?.profile.bio} />
