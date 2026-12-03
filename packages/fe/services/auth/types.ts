@@ -24,6 +24,7 @@ export type AuthAPIS = {
   PostLogin: API<undefined, typeof LoginDto, typeof LoginResponseDto>
   PostRegister: API<undefined, typeof RegisterDto, typeof UserResponseDto>
   GetInfo: API<undefined, undefined, typeof UserResponseDto>
+  GetPublicProfile: API<{ userId: string }, undefined, typeof UserResponseDto>
   PatchProfile: API<undefined, typeof UpdateProfileDto, typeof UserResponseDto>
   PostModifyPassword: API<
     undefined,

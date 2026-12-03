@@ -325,7 +325,7 @@ test('calendar.tsx and profile.tsx retain structural crash fixes', () => {
   assert.ok(!calendarSrc.includes('(selected as Date | undefined)?.getMonth()'))
 
   const profileSrc = fs.readFileSync(
-    path.join(root, 'pages/sso/profile.tsx'),
+    path.join(root, 'components/sso/profile-view.tsx'),
     'utf8',
   )
   assert.ok(!profileSrc.includes('new Date(user?.profile.birthday).valueOf()'))

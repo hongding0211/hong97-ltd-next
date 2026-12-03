@@ -35,6 +35,44 @@ export class UserService {
     return this.findUsersByIds([...new Set(userIds)])
   }
 
+  async findPublicProfileById(userId: string): Promise<UserResponseDto | null> {
+    const trimmedUserId = typeof userId === 'string' ? userId.trim() : ''
+    if (!trimmedUserId || trimmedUserId.length > 128) {
+      return null
+    }
+
+    const user = await this.userModel
+      .findOne({ userId: trimmedUserId })
+      .select({ userId: 1, profile: 1 })
+      .lean()
+
+    if (!user || !user.profile) {
+      return null
+    }
+
+    const profile: UserResponseDto['profile'] = {
+      name: user.profile.name ?? '',
+    }
+
+    if (user.profile.avatar !== undefined) {
+      profile.avatar = user.profile.avatar
+    }
+    if (user.profile.bio !== undefined) {
+      profile.bio = user.profile.bio
+    }
+    if (user.profile.gender !== undefined) {
+      profile.gender = user.profile.gender
+    }
+    if (user.profile.birthday !== undefined) {
+      profile.birthday = user.profile.birthday
+    }
+
+    return {
+      userId: user.userId,
+      profile,
+    }
+  }
+
   async searchPublicUsersByName(
     name: string,
     limit = 10,

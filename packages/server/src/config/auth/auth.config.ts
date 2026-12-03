@@ -50,6 +50,7 @@ export default registerAs('auth', () => ({
     '/auth/apple/native',
     '/auth/github',
     '/auth/github/callback',
+    '/auth/public-profile/*',
     '/trash/detail/*',
     '/shortlink/redirect/*',
   ],

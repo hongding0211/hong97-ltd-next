@@ -100,6 +100,12 @@ export class AuthController {
     return this.authService.info(userId)
   }
 
+  @Get('public-profile/:userId')
+  @HttpCode(HttpStatus.OK)
+  async publicProfile(@Param('userId') userId: string) {
+    return this.authService.publicProfile(userId)
+  }
+
   @Post('refreshToken')
   @HttpCode(HttpStatus.OK)
   async refreshToken(

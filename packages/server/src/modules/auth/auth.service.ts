@@ -1088,6 +1088,14 @@ export class AuthService {
     }
   }
 
+  async publicProfile(userId: string) {
+    const user = await this.userService.findPublicProfileById(userId)
+    if (!user) {
+      throw new GeneralException('auth.userNotFound')
+    }
+    return user
+  }
+
   async refreshToken(
     req?: Request,
     res?: Response,

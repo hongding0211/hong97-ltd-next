@@ -59,4 +59,69 @@ describe('UserService', () => {
       ],
     })
   })
+
+  it('findPublicProfileById returns only sanitized public profile fields', async () => {
+    const lean = jest.fn().mockResolvedValue({
+      _id: 'mongo-id',
+      userId: 'user-1',
+      authData: { local: { email: 'secret@example.com' } },
+      passkeys: [{ id: 'pk-1' }],
+      profile: {
+        name: 'Hong',
+        avatar: 'https://example.com/a.png',
+        bio: 'Hello',
+        gender: 'male',
+        birthday: 855590400000,
+        metadata: { internalFlag: true },
+        _id: 'profile-id',
+      },
+    })
+    const select = jest.fn(() => ({ lean }))
+    const userModel = {
+      findOne: jest.fn(() => ({ select })),
+    }
+    const service = new UserService(userModel as any)
+
+    await expect(service.findPublicProfileById('  user-1  ')).resolves.toEqual({
+      userId: 'user-1',
+      profile: {
+        name: 'Hong',
+        avatar: 'https://example.com/a.png',
+        bio: 'Hello',
+        gender: 'male',
+        birthday: 855590400000,
+      },
+    })
+    expect(userModel.findOne).toHaveBeenCalledWith({ userId: 'user-1' })
+    expect(select).toHaveBeenCalledWith({ userId: 1, profile: 1 })
+  })
+
+  it('findPublicProfileById omits undefined optional fields and rejects missing or invalid ids', async () => {
+    const lean = jest
+      .fn()
+      .mockResolvedValueOnce({
+        userId: 'user-2',
+        profile: { name: 'Minimal' },
+      })
+      .mockResolvedValueOnce(null)
+    const select = jest.fn(() => ({ lean }))
+    const userModel = {
+      findOne: jest.fn(() => ({ select })),
+    }
+    const service = new UserService(userModel as any)
+
+    const minimal = await service.findPublicProfileById('user-2')
+    expect(minimal).toEqual({
+      userId: 'user-2',
+      profile: { name: 'Minimal' },
+    })
+    expect(Object.keys(minimal!.profile)).toEqual(['name'])
+
+    await expect(service.findPublicProfileById('missing')).resolves.toBeNull()
+    await expect(service.findPublicProfileById('   ')).resolves.toBeNull()
+    await expect(
+      service.findPublicProfileById('a'.repeat(129)),
+    ).resolves.toBeNull()
+    expect(userModel.findOne).toHaveBeenCalledTimes(2)
+  })
 })

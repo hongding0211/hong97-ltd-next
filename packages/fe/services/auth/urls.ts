@@ -4,6 +4,7 @@ export const AUTH_PATHS: Record<keyof AuthAPIS, string> = {
   PostLogin: 'auth/login',
   PostRegister: 'auth/register',
   GetInfo: 'auth/info',
+  GetPublicProfile: 'auth/public-profile/:userId',
   PatchProfile: 'auth/profile',
   PostModifyPassword: 'auth/modifyPassword',
   PostRefreshToken: 'auth/refreshToken',

@@ -3,6 +3,8 @@
 import { UnauthorizedException } from '@nestjs/common'
 import axios from 'axios'
 import * as bcrypt from 'bcrypt'
+import authConfig from '../../config/auth/auth.config'
+import { GeneralException } from '../../exceptions/general-exceptions'
 import { AuthGuard } from '../../guards/auth.guard'
 import { AuthService } from './auth.service'
 
@@ -149,6 +151,17 @@ describe('AuthService token flow', () => {
           userId: value.userId,
           profile: value.profile,
         })),
+        findPublicProfileById: jest.fn(async (userId: string) =>
+          userId === 'user-1'
+            ? {
+                userId: 'user-1',
+                profile: {
+                  name: 'Hong',
+                  avatar: 'https://example.com/avatar.png',
+                },
+              }
+            : null,
+        ),
       } as any,
     )
 
@@ -675,6 +688,23 @@ describe('AuthService token flow', () => {
       service.refreshToken({ cookies: { refreshToken } } as any, res),
     ).rejects.toBeInstanceOf(UnauthorizedException)
   })
+
+  it('publicProfile returns public profile for valid user and throws userNotFound otherwise', async () => {
+    await expect(service.publicProfile('user-1')).resolves.toEqual({
+      userId: 'user-1',
+      profile: {
+        name: 'Hong',
+        avatar: 'https://example.com/avatar.png',
+      },
+    })
+
+    await expect(service.publicProfile('missing-user')).rejects.toThrow(
+      GeneralException,
+    )
+    await expect(service.publicProfile('missing-user')).rejects.toMatchObject({
+      message: 'auth.userNotFound',
+    })
+  })
 })
 
 describe('AuthGuard token extraction', () => {
@@ -818,5 +848,65 @@ describe('AuthGuard token extraction', () => {
       id: 'user-from-api-token',
       isRoot: false,
     })
+  })
+
+  it('allows public profile requests without auth or with stale cookies while keeping profile writes protected', async () => {
+    const realAuthConfig = authConfig()
+    const realConfigService = {
+      get: jest.fn((key: string) => {
+        if (key === 'auth.ignore') return realAuthConfig.ignore
+        if (key === 'auth.softIgnore') return realAuthConfig.softIgnore
+        if (key === 'auth.jwt.secret') return 'test-secret'
+        if (key === 'auth.cookies.accessTokenName') return 'accessToken'
+        return undefined
+      }),
+    }
+    const guard = new AuthGuard(
+      {
+        verifyAsync: jest.fn(async () => {
+          throw new UnauthorizedException('expired')
+        }),
+      } as any,
+      realConfigService as any,
+      { validateApiToken: jest.fn(async () => undefined) } as any,
+    )
+
+    await expect(
+      guard.canActivate({
+        switchToHttp: () => ({
+          getRequest: () => ({
+            path: '/auth/public-profile/user-1',
+            cookies: {},
+            headers: {},
+          }),
+        }),
+      } as any),
+    ).resolves.toBe(true)
+
+    await expect(
+      guard.canActivate({
+        switchToHttp: () => ({
+          getRequest: () => ({
+            path: '/auth/public-profile/user-1',
+            cookies: { accessToken: 'stale-or-invalid-token' },
+            headers: {},
+          }),
+        }),
+      } as any),
+    ).resolves.toBe(true)
+
+    for (const protectedPath of ['/auth/profile', '/auth/profile/']) {
+      await expect(
+        guard.canActivate({
+          switchToHttp: () => ({
+            getRequest: () => ({
+              path: protectedPath,
+              cookies: {},
+              headers: {},
+            }),
+          }),
+        } as any),
+      ).rejects.toBeInstanceOf(UnauthorizedException)
+    }
   })
 })
