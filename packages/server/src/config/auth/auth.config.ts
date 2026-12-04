@@ -53,6 +53,7 @@ export default registerAs('auth', () => ({
     '/auth/public-profile/*',
     '/trash/detail/*',
     '/shortlink/redirect/*',
+    '/e',
   ],
   softIgnore: [
     '/oss/requestUpload',

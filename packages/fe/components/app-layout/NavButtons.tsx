@@ -43,11 +43,13 @@ const NavButtons: React.FC<INavButtons> = (props) => {
         href="https://github.com/hongding0211"
         target="_blank"
         rel="noreferrer"
+        data-track-click="nav_github"
       >
         <Github className="h-[20px] w-[20px] cursor-pointer text-neutral-500 transition-colors duration-150 ease-in-out hover:text-neutral-600 dark:text-neutral-400 dark:hover:text-neutral-300" />
       </a>
       {atClient ? (
         <ThemeIcon
+          data-track-click="nav_theme_toggle"
           className="h-[20px] w-[20px] cursor-pointer text-neutral-500 transition-colors duration-150 ease-in-out hover:text-neutral-600 dark:text-neutral-400 dark:hover:text-neutral-300"
           onClick={() => {
             let nextThemeIdx = themes.indexOf(theme) + 1
@@ -61,6 +63,7 @@ const NavButtons: React.FC<INavButtons> = (props) => {
         <SunMoon className="h-[20px] w-[20px] cursor-pointer text-neutral-500 transition-colors duration-150 ease-in-out hover:text-neutral-600 dark:text-neutral-400 dark:hover:text-neutral-300" />
       )}
       <Languages
+        data-track-click="nav_lang_toggle"
         className="h-[20px] w-[20px] cursor-pointer text-neutral-500 transition-colors duration-150 ease-in-out hover:text-neutral-600 dark:text-neutral-400 dark:hover:text-neutral-300"
         onClick={handleChangeLanguage}
       />

@@ -13,6 +13,7 @@ import { resolveLogoVariant } from '../components/common/Logo'
 import { GeneralProvider } from '../components/hoc/general-context/GeneralProvider'
 import { useCursorEasterEgg } from '../hooks/useCursorEasterEgg'
 import { usePreservedQueryNavigation } from '../hooks/usePreservedQueryNavigation'
+import { useWebAnalytics } from '../hooks/useWebAnalytics'
 import '../styles/code.css'
 import '../styles/cursor-easter-egg.css'
 import '../styles/globals.css'
@@ -48,6 +49,7 @@ function App(props: CustomAppProps) {
 
   useCursorEasterEgg(router)
   usePreservedQueryNavigation()
+  useWebAnalytics(router)
 
   /** Configure NProgress */
   useEffect(() => {

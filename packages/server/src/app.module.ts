@@ -13,6 +13,7 @@ import { RedisThrottlerStorage } from './config/rate-limit/redis-throttler.stora
 import { AuthGuard } from './guards/auth.guard'
 import { CustomThrottleGuard } from './guards/throttle'
 import { StructuredResponseInterceptor } from './interceptors/response/structured-response'
+import { AnalyticsModule } from './modules/analytics/analytics.module'
 import { AuthModule } from './modules/auth/auth.module'
 import { BarkModule } from './modules/bark/bark.module'
 import { BlogModule } from './modules/blog/blog.module'
@@ -92,6 +93,7 @@ import { WalkcalcModule } from './modules/walkcalc/walkcalc.module'
     UCPModule,
     TrashModule,
     WalkcalcModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [

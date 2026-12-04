@@ -1,3 +1,4 @@
+import analyticsConfig from './analytics/analytics.config'
 import appConfig from './app/app.config'
 import authConfig from './auth/auth.config'
 import barkConfig from './bark/bark.config'
@@ -18,4 +19,5 @@ export default {
   rateLimit: rateLimitConfig,
   bark: barkConfig,
   blog: blogConfig,
+  analytics: analyticsConfig,
 }

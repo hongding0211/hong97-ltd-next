@@ -139,6 +139,7 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
                   key={m.key}
                   href={m.path}
                   target={m.externalLink ? '_blank' : ''}
+                  data-track-click={`nav_${m.key}`}
                   className={`relative cursor-pointer ${
                     currentPath.startsWith(m.path)
                       ? 'text-neutral-900'
@@ -188,6 +189,7 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
                 <Button
                   variant="ghost"
                   size="sm"
+                  data-track-click="nav_login"
                   className="ml-[-25px] mr-[-10px] text-neutral-600 dark:text-neutral-400"
                   onClick={() => {
                     window.location.href = `/${
@@ -232,6 +234,7 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
                       <animated.span style={{ opacity: progress }}>
                         <Link
                           href={m.path}
+                          data-track-click={`nav_${m.key}`}
                           onClick={
                             currentPath.startsWith(m.path)
                               ? () => setShowMenu(false)
@@ -280,6 +283,7 @@ const AppLayout: React.FC<IAppLayout> = (props) => {
                           href={`/sso/login?redirect=${encodeURIComponent(
                             window.location.href,
                           )}`}
+                          data-track-click="nav_login"
                           className="relative my-4 block cursor-pointer text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
                         >
                           {t('login')}

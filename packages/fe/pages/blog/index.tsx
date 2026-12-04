@@ -202,6 +202,12 @@ export default function Blog(props: BlogProps) {
                       <Link
                         href={getBlogHref(blog)}
                         locale={false}
+                        data-track-click="blog_list_item"
+                        data-track-imp="blog_list_item"
+                        data-track-props={JSON.stringify({
+                          key: blog.key,
+                          pinned: true,
+                        })}
                         className="inline cursor-pointer no-underline"
                       >
                         <span className="!m-0 text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 hover:underline">
@@ -246,6 +252,12 @@ export default function Blog(props: BlogProps) {
                       <Link
                         href={getBlogHref(blog)}
                         locale={false}
+                        data-track-click="blog_list_item"
+                        data-track-imp="blog_list_item"
+                        data-track-props={JSON.stringify({
+                          key: blog.key,
+                          pinned: false,
+                        })}
                         className="inline cursor-pointer no-underline"
                       >
                         <span className="!m-0 text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 hover:underline">
