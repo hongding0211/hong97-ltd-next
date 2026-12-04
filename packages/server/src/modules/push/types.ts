@@ -109,6 +109,8 @@ export interface SendDirectPushInput {
   body?: string
   group?: string
   url?: string
+  icon?: string
+  image?: string
   copy?: string
   sound?: string
   badge?: number

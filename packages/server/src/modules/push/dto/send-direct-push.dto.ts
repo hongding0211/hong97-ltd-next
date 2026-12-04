@@ -52,6 +52,16 @@ export class SendDirectPushDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(1024)
+  icon?: string
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1024)
+  image?: string
+
+  @IsOptional()
+  @IsString()
   @MaxLength(2048)
   copy?: string
 

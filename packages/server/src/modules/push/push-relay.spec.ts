@@ -207,6 +207,8 @@ describe('Stateless Push Relay', () => {
         body: 'World',
         group: 'alerts',
         url: 'https://hong97.ltd',
+        icon: 'https://hong97.ltd/favicon.png',
+        image: 'https://hong97.ltd/preview.png',
         level: 'time-sensitive',
         extra: { custom: 1, aps: { hacked: true } },
       },
@@ -240,6 +242,8 @@ describe('Stateless Push Relay', () => {
     })
     expect(sentReq.body.custom).toBe(1)
     expect(sentReq.body.url).toBe('https://hong97.ltd')
+    expect(sentReq.body.icon).toBe('https://hong97.ltd/favicon.png')
+    expect(sentReq.body.image).toBe('https://hong97.ltd/preview.png')
 
     // Missing PUSH_RELAY_APP_ID returns 503.
     pushConfig.relay.appId = undefined

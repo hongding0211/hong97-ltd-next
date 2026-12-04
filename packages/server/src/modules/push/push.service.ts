@@ -307,6 +307,12 @@ export class PushService {
     if (input.url?.trim()) {
       customData.url = input.url.trim()
     }
+    if (input.icon?.trim()) {
+      customData.icon = input.icon.trim()
+    }
+    if (input.image?.trim()) {
+      customData.image = input.image.trim()
+    }
     if (input.copy?.trim()) {
       customData.copy = input.copy.trim()
     }
