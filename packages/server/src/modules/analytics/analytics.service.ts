@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
 import {
+  Inject,
   Injectable,
   Logger,
   type OnApplicationShutdown,
   type OnModuleInit,
+  Optional,
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import axios from 'axios'
@@ -178,6 +180,9 @@ function normalizeOccurredAt(ts: number | undefined, nowMs: number): string {
   return new Date(ts).toISOString()
 }
 
+export const ANALYTICS_REDIS_CLIENT_FACTORY = 'ANALYTICS_REDIS_CLIENT_FACTORY'
+export const ANALYTICS_POST_FN = 'ANALYTICS_POST_FN'
+
 export type AnalyticsRedisClientFactory = (url: string) => RedisClientType
 export type AnalyticsPostFn = (
   url: string,
@@ -201,8 +206,12 @@ export class AnalyticsService implements OnModuleInit, OnApplicationShutdown {
 
   constructor(
     configService: ConfigService,
+    @Optional()
+    @Inject(ANALYTICS_REDIS_CLIENT_FACTORY)
     clientFactory: AnalyticsRedisClientFactory = (url) =>
       createClient({ url }) as RedisClientType,
+    @Optional()
+    @Inject(ANALYTICS_POST_FN)
     postFn?: AnalyticsPostFn,
   ) {
     this.config = configService.get<AnalyticsConfig>('analytics') ?? {

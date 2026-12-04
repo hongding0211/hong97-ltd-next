@@ -1,9 +1,14 @@
-import { ConfigService } from '@nestjs/config'
+import { ConfigModule, ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
+import { Test } from '@nestjs/testing'
 import type { Request } from 'express'
 import type { RedisClientType } from 'redis'
-import type { AnalyticsConfig } from '../../config/analytics/analytics.config'
+import analyticsConfig, {
+  type AnalyticsConfig,
+} from '../../config/analytics/analytics.config'
+import authConfig from '../../config/auth/auth.config'
 import { AnalyticsController } from './analytics.controller'
+import { AnalyticsModule } from './analytics.module'
 import {
   AnalyticsService,
   type EnrichedAnalyticsEvent,
@@ -269,5 +274,25 @@ describe('AnalyticsController SSO attribution', () => {
       expect.anything(),
       expect.objectContaining({ userId: undefined }),
     )
+  })
+})
+
+describe('AnalyticsModule Nest DI wiring', () => {
+  it('compiles AnalyticsModule cleanly with Nest dependency injection', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          load: [analyticsConfig, authConfig],
+        }),
+        AnalyticsModule,
+      ],
+    }).compile()
+
+    expect(moduleRef.get(AnalyticsService)).toBeInstanceOf(AnalyticsService)
+    expect(moduleRef.get(AnalyticsController)).toBeInstanceOf(
+      AnalyticsController,
+    )
+    await moduleRef.close()
   })
 })
