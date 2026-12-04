@@ -1,15 +1,27 @@
 import { randomUUID } from 'crypto'
-import { Injectable } from '@nestjs/common'
+import {
+  BadGatewayException,
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { InjectModel } from '@nestjs/mongoose'
 import { Model } from 'mongoose'
 import type { PushAppConfig, PushConfig } from '../../config/push/push.config'
 import { PushNotificationCatalog } from './catalog'
 import { ApnsPushProvider } from './providers/apns.provider'
+import { PushTokenService } from './push-token.service'
 import { PushDevice, PushDeviceDocument } from './schema/push-device.schema'
 import type {
   PushDeliveryResult,
+  PushMessage,
   PushProviderAdapter,
+  SendDirectPushInput,
+  SendDirectPushResult,
   SendNotificationInput,
   SendNotificationResult,
   UpsertPushDeviceInput,
@@ -38,6 +50,7 @@ export class PushService {
     private readonly configService: ConfigService,
     private readonly catalog: PushNotificationCatalog,
     apnsProvider: ApnsPushProvider,
+    @Optional() private readonly tokenService?: PushTokenService,
   ) {
     this.adapters = {
       [apnsProvider.provider]: apnsProvider,
@@ -246,6 +259,117 @@ export class PushService {
     }
   }
 
+  async sendDirectPush(
+    input: SendDirectPushInput,
+    senderUserId = 'direct-relay',
+  ): Promise<SendDirectPushResult> {
+    if (!this.tokenService) {
+      throw new BadGatewayException('Push relay token service is unavailable')
+    }
+
+    const title = input.title?.trim() || ''
+    const subtitle = input.subtitle?.trim() || ''
+    const body = input.body?.trim() || ''
+    if (!title && !body) {
+      throw new BadRequestException('Either title or body is required')
+    }
+
+    const unsealed = this.tokenService.unseal(input.token)
+    const relayAppId = this.configService.get<PushConfig>('push')?.relay?.appId
+    if (!relayAppId) {
+      throw new ServiceUnavailableException(
+        'Push relay app is not configured on this server',
+      )
+    }
+    const app = this.findAppConfig(relayAppId)
+    if (!app) {
+      throw new ServiceUnavailableException(
+        `Configured push relay app not found: ${relayAppId}`,
+      )
+    }
+
+    const adapter = this.adapters[app.provider]
+    if (!adapter) {
+      throw new BadGatewayException(
+        `Unsupported push provider: ${app.provider}`,
+      )
+    }
+
+    const messageId = randomUUID()
+    const { aps: _ignoredAps, ...safeExtra } = input.extra || {}
+    const customData: Record<string, unknown> = {
+      ...safeExtra,
+      message_id: messageId,
+    }
+    if (input.group?.trim()) {
+      customData.group = input.group.trim()
+    }
+    if (input.url?.trim()) {
+      customData.url = input.url.trim()
+    }
+    if (input.copy?.trim()) {
+      customData.copy = input.copy.trim()
+    }
+    if (input.level) {
+      customData.level = input.level
+    }
+
+    const message: PushMessage = {
+      app,
+      type: 'direct.relay',
+      mode: 'alert',
+      environment: unsealed.environment,
+      alert: {
+        ...(title ? { title } : {}),
+        ...(subtitle ? { subtitle } : {}),
+        ...(body ? { body } : {}),
+      },
+      badge: input.badge,
+      sound: input.sound === undefined ? 'default' : input.sound || undefined,
+      data: customData,
+      apns: {
+        pushType: 'alert',
+        priority: input.level === 'passive' ? '5' : '10',
+        collapseId: input.collapseId?.trim() || undefined,
+        threadId: input.group?.trim() || undefined,
+        mutableContent: input.mutableContent ?? true,
+        interruptionLevel: input.level,
+      },
+    }
+
+    const delivery = await adapter.send(
+      {
+        appId: app.appId,
+        recipientId: senderUserId,
+        providerToken: unsealed.providerToken,
+      },
+      message,
+    )
+
+    if (delivery.code === 'accepted') {
+      return {
+        accepted: true,
+        code: delivery.code,
+        appId: app.appId,
+        environment: unsealed.environment,
+        apnsId: delivery.apnsId,
+        providerStatus: delivery.providerStatus,
+      }
+    }
+
+    const reason = delivery.providerReason || delivery.code
+    if (delivery.code === 'invalid-token' || delivery.code === 'bad-request') {
+      throw new BadRequestException(`APNs rejected push: ${reason}`)
+    }
+    if (delivery.code === 'rate-limited') {
+      throw new HttpException(
+        `APNs rate limited: ${reason}`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      )
+    }
+    throw new BadGatewayException(`APNs delivery failed: ${reason}`)
+  }
+
   private async sendToDevice(
     app: PushAppConfig,
     device: PushDeviceDocument,
@@ -329,9 +453,13 @@ export class PushService {
     }
   }
 
-  private getAppConfig(appId: string) {
+  private findAppConfig(appId: string) {
     const pushConfig = this.configService.get<PushConfig>('push')
-    const app = pushConfig?.apps.find((item) => item.appId === appId)
+    return pushConfig?.apps.find((item) => item.appId === appId)
+  }
+
+  private getAppConfig(appId: string) {
+    const app = this.findAppConfig(appId)
     if (!app) {
       throw new Error(`Unknown push app: ${appId}`)
     }

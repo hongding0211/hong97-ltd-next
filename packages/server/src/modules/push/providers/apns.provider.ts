@@ -11,6 +11,7 @@ import type { PushDeviceDocument } from '../schema/push-device.schema'
 import type {
   PushDeliveryCode,
   PushDeliveryResult,
+  PushDeliveryTarget,
   PushMessage,
   PushProviderAdapter,
 } from '../types'
@@ -98,6 +99,12 @@ export function buildApnsPayload(message: PushMessage) {
   if (message.apns?.threadId) {
     aps['thread-id'] = message.apns.threadId
   }
+  if (message.apns?.mutableContent) {
+    aps['mutable-content'] = 1
+  }
+  if (message.apns?.interruptionLevel) {
+    aps['interruption-level'] = message.apns.interruptionLevel
+  }
 
   return {
     ...(message.data || {}),
@@ -147,13 +154,14 @@ export class ApnsPushProvider implements PushProviderAdapter {
   ) {}
 
   async send(
-    device: PushDeviceDocument,
+    device: PushDeviceDocument | PushDeliveryTarget,
     message: PushMessage,
   ): Promise<PushDeliveryResult> {
     const credential = this.getCredential(message.app.credentialRef)
+    const environment = message.environment ?? message.app.environment
     const response = await this.httpClient.post({
       host:
-        message.app.environment === 'production'
+        environment === 'production'
           ? 'api.push.apple.com'
           : 'api.sandbox.push.apple.com',
       path: `/3/device/${device.providerToken}`,
@@ -165,6 +173,12 @@ export class ApnsPushProvider implements PushProviderAdapter {
       typeof response.body?.reason === 'string'
         ? response.body.reason
         : undefined
+    const rawApnsId = response.headers['apns-id']
+    const apnsId = Array.isArray(rawApnsId)
+      ? rawApnsId[0]
+      : typeof rawApnsId === 'string'
+        ? rawApnsId
+        : undefined
 
     return {
       appId: device.appId,
@@ -174,6 +188,7 @@ export class ApnsPushProvider implements PushProviderAdapter {
       providerToken: device.providerToken,
       providerStatus: response.status,
       providerReason: reason,
+      ...(apnsId ? { apnsId } : {}),
       code: mapApnsResponse(response.status, reason),
     }
   }

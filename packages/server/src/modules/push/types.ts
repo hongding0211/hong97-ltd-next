@@ -49,6 +49,7 @@ export interface PushDeliveryResult {
   providerToken?: string
   providerStatus?: number
   providerReason?: string
+  apnsId?: string
 }
 
 export interface SendNotificationResult {
@@ -60,6 +61,7 @@ export interface SendNotificationResult {
 
 export interface ApnsLocalizedAlert {
   title?: string
+  subtitle?: string
   body?: string
   'title-loc-key'?: string
   'title-loc-args'?: string[]
@@ -67,10 +69,17 @@ export interface ApnsLocalizedAlert {
   'loc-args'?: string[]
 }
 
+export type ApnsInterruptionLevel =
+  | 'passive'
+  | 'active'
+  | 'time-sensitive'
+  | 'critical'
+
 export interface PushMessage {
   app: PushAppConfig
   type: string
   mode: PushMode
+  environment?: PushEnvironment
   alert?: ApnsLocalizedAlert
   badge?: number
   sound?: string
@@ -81,13 +90,48 @@ export interface PushMessage {
     collapseId?: string
     category?: string
     threadId?: string
+    mutableContent?: boolean
+    interruptionLevel?: ApnsInterruptionLevel
   }
+}
+
+export interface PushDeliveryTarget {
+  appId: string
+  recipientId: string
+  deviceId?: string
+  providerToken: string
+}
+
+export interface SendDirectPushInput {
+  token: string
+  title?: string
+  subtitle?: string
+  body?: string
+  group?: string
+  url?: string
+  copy?: string
+  sound?: string
+  badge?: number
+  level?: ApnsInterruptionLevel
+  collapseId?: string
+  mutableContent?: boolean
+  extra?: Record<string, unknown>
+}
+
+export interface SendDirectPushResult {
+  accepted: boolean
+  code: PushDeliveryCode
+  appId: string
+  environment: PushEnvironment
+  apnsId?: string
+  providerStatus?: number
+  providerReason?: string
 }
 
 export interface PushProviderAdapter {
   provider: PushProviderName
   send(
-    device: PushDeviceDocument,
+    device: PushDeviceDocument | PushDeliveryTarget,
     message: PushMessage,
   ): Promise<PushDeliveryResult>
 }

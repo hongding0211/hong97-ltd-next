@@ -35,9 +35,17 @@ export interface PushAppConfig {
   defaultLocale: string
 }
 
+export interface PushRelayConfig {
+  appId?: string
+  privateKeys: Record<number, string>
+  rateLimitMax: number
+  rateLimitTtlMs: number
+}
+
 export interface PushConfig {
   apps: PushAppConfig[]
   apnsCredentials: Record<string, ApnsCredentialConfig>
+  relay: PushRelayConfig
 }
 
 interface RawPushAppConfig {
@@ -193,6 +201,75 @@ function loadApnsCredential(credentialRef: string): ApnsCredentialConfig {
   }
 }
 
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+  if (!value) {
+    return fallback
+  }
+  const parsed = Number.parseInt(value, 10)
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallback
+  }
+  return parsed
+}
+
+function parseRelayPrivateKeys(value?: string): Record<number, string> {
+  if (!value?.trim()) {
+    return {}
+  }
+
+  const trimmed = value.trim()
+  const result: Record<number, string> = {}
+
+  if (trimmed.startsWith('{')) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(trimmed)
+    } catch (error) {
+      throw new Error(
+        `Invalid PUSH_RELAY_PRIVATE_KEYS JSON: ${(error as Error).message}`,
+      )
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Invalid PUSH_RELAY_PRIVATE_KEYS: expected an object')
+    }
+    for (const [rawId, rawKey] of Object.entries(
+      parsed as Record<string, unknown>,
+    )) {
+      const keyId = Number.parseInt(rawId, 10)
+      if (!Number.isInteger(keyId) || keyId < 1 || keyId > 255) {
+        throw new Error(`Invalid PUSH_RELAY_PRIVATE_KEYS keyId: ${rawId}`)
+      }
+      if (typeof rawKey !== 'string' || !rawKey.trim()) {
+        throw new Error(`Invalid PUSH_RELAY_PRIVATE_KEYS key for id ${rawId}`)
+      }
+      result[keyId] = rawKey.trim()
+    }
+    return result
+  }
+
+  for (const entry of trimmed.split(',')) {
+    const part = entry.trim()
+    if (!part) {
+      continue
+    }
+    const separatorIndex = part.indexOf(':')
+    if (separatorIndex <= 0) {
+      throw new Error(
+        'Invalid PUSH_RELAY_PRIVATE_KEYS entry: expected <keyId>:<base64url>',
+      )
+    }
+    const rawId = part.slice(0, separatorIndex).trim()
+    const rawKey = part.slice(separatorIndex + 1).trim()
+    const keyId = Number.parseInt(rawId, 10)
+    if (!Number.isInteger(keyId) || keyId < 1 || keyId > 255 || !rawKey) {
+      throw new Error(`Invalid PUSH_RELAY_PRIVATE_KEYS entry for id ${rawId}`)
+    }
+    result[keyId] = rawKey
+  }
+
+  return result
+}
+
 export function loadPushConfig(): PushConfig {
   const apps = parseAppsJson(process.env.PUSH_APPS_JSON).map(normalizeAppConfig)
   const credentialRefs = [...new Set(apps.map((app) => app.credentialRef))]
@@ -201,9 +278,18 @@ export function loadPushConfig(): PushConfig {
     apnsCredentials[credentialRef] = loadApnsCredential(credentialRef)
   }
 
+  const relayAppId = process.env.PUSH_RELAY_APP_ID?.trim() || undefined
+
   return {
     apps,
     apnsCredentials,
+    relay: {
+      ...(relayAppId ? { appId: relayAppId } : {}),
+      privateKeys: parseRelayPrivateKeys(process.env.PUSH_RELAY_PRIVATE_KEYS),
+      rateLimitMax: parsePositiveInt(process.env.PUSH_SEND_RATE_LIMIT_MAX, 60),
+      rateLimitTtlMs:
+        parsePositiveInt(process.env.PUSH_SEND_RATE_LIMIT_TTL, 60) * 1000,
+    },
   }
 }
 

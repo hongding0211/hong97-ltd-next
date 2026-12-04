@@ -12,6 +12,10 @@ describe('push config', () => {
     delete process.env.PUSH_APNS_HONG97_PRIVATE_KEY_PATH
     delete process.env.PUSH_APNS_HONG97_CERT_PATH
     delete process.env.PUSH_APNS_HONG97_CERT_KEY_PATH
+    delete process.env.PUSH_RELAY_APP_ID
+    delete process.env.PUSH_RELAY_PRIVATE_KEYS
+    delete process.env.PUSH_SEND_RATE_LIMIT_MAX
+    delete process.env.PUSH_SEND_RATE_LIMIT_TTL
   })
 
   afterAll(() => {
@@ -22,6 +26,11 @@ describe('push config', () => {
     expect(loadPushConfig()).toEqual({
       apps: [],
       apnsCredentials: {},
+      relay: {
+        privateKeys: {},
+        rateLimitMax: 60,
+        rateLimitTtlMs: 60000,
+      },
     })
   })
 
@@ -65,6 +74,41 @@ describe('push config', () => {
           privateKeyPath: '/run/secrets/fake-apns-key.p8',
         },
       },
+      relay: {
+        privateKeys: {},
+        rateLimitMax: 60,
+        rateLimitTtlMs: 60000,
+      },
+    })
+  })
+
+  it('loads stateless push relay appId, keys, and rate limit from env', () => {
+    process.env.PUSH_APPS_JSON = JSON.stringify([
+      {
+        appId: 'pocketbuddy',
+        platform: 'ios',
+        provider: 'apns',
+        topic: 'ltd.hong97.pockettelemetry',
+        environment: 'production',
+        credentialRef: 'hong97',
+        defaultLocale: 'cn',
+      },
+    ])
+    process.env.PUSH_APNS_HONG97_TEAM_ID = 'TEAMID1234'
+    process.env.PUSH_APNS_HONG97_KEY_ID = 'KEYID1234'
+    process.env.PUSH_APNS_HONG97_PRIVATE_KEY_PATH =
+      '/run/secrets/fake-apns-key.p8'
+    process.env.PUSH_RELAY_APP_ID = 'pocketbuddy'
+    process.env.PUSH_RELAY_PRIVATE_KEYS = '1:abc123,2:def456'
+    process.env.PUSH_SEND_RATE_LIMIT_MAX = '120'
+    process.env.PUSH_SEND_RATE_LIMIT_TTL = '30'
+
+    const loaded = loadPushConfig()
+    expect(loaded.relay).toEqual({
+      appId: 'pocketbuddy',
+      privateKeys: { 1: 'abc123', 2: 'def456' },
+      rateLimitMax: 120,
+      rateLimitTtlMs: 30000,
     })
   })
 

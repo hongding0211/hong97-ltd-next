@@ -1,4 +1,5 @@
 import { PushNotificationCatalog } from './catalog'
+import { PushSendController } from './push-send.controller'
 import { PushController } from './push.controller'
 import { PushModule } from './push.module'
 import { PushService } from './push.service'
@@ -424,11 +425,11 @@ describe('PushService', () => {
 })
 
 describe('PushModule', () => {
-  it('exports PushService and registers only the device registration controller', () => {
+  it('exports PushService and registers device registration and direct send controllers', () => {
     const metadata = Reflect.getMetadata('controllers', PushModule)
     const exportsMetadata = Reflect.getMetadata('exports', PushModule)
 
-    expect(metadata || []).toEqual([PushController])
+    expect(metadata || []).toEqual([PushController, PushSendController])
     expect(exportsMetadata).toContain(PushNotificationCatalog)
     expect(exportsMetadata).toContain(PushService)
   })
