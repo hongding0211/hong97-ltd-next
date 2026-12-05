@@ -349,9 +349,7 @@ export class AuthService {
   private getAppleAudiences(): string[] {
     const configured =
       this.configService.get<string[]>('auth.apple.audiences') || []
-    return configured.length
-      ? configured
-      : ['ltd.hong97.walkcalc', 'ltd.hong97.canieat']
+    return configured.length ? configured : ['ltd.hong97.walkcalc']
   }
 
   private getFrontendUrl(): string {
