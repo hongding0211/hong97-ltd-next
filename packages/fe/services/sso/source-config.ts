@@ -29,6 +29,12 @@ const SOURCE_CONFIGS: Partial<Record<string, SsoSourceConfig>> = {
       labelKey: 'walkcalcPrivacyPolicy',
     },
   },
+  canieat: {
+    hideNavBar: true,
+    hideLogout: true,
+    hideGithubLogin: true,
+    stayOnAccountDeleted: true,
+  },
 }
 
 export const readSsoSourceQuery = (source: string | string[] | undefined) => {

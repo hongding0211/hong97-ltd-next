@@ -27,7 +27,7 @@ export default registerAs('auth', () => ({
       process.env.APPLE_SIGN_IN_AUDIENCES ||
       process.env.APPLE_CLIENT_ID ||
       process.env.IOS_BUNDLE_ID ||
-      'ltd.hong97.walkcalc'
+      'ltd.hong97.walkcalc,ltd.hong97.canieat'
     )
       .split(',')
       .map((audience) => audience.trim())
