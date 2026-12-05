@@ -1,3 +1,9 @@
+import {
+  buildNativeAppCallbackUrl,
+  buildSsoLoginRedirectUrl,
+  extractAuthTokensFromUrl,
+  parseNativeAppRedirect,
+} from '@services/sso/native-callback'
 import Head from 'next/head'
 import { useEffect, useState } from 'react'
 
@@ -7,26 +13,6 @@ type RefreshTokenResponse = {
     accessToken?: string
     refreshToken?: string
   }
-}
-
-const getTokenFromLocation = () => {
-  const hash = window.location.hash.replace(/^#/, '')
-  const search = window.location.search.replace(/^\?/, '')
-
-  return (
-    getTokenFromParams(hash) ||
-    getTokenFromParams(search) ||
-    (hash && !hash.includes('=') ? decodeURIComponent(hash) : '')
-  )
-}
-
-const getTokenFromParams = (source: string) => {
-  if (!source) {
-    return ''
-  }
-
-  const params = new URLSearchParams(source)
-  return params.get('accessToken') || params.get('token') || ''
 }
 
 const buildRefreshUrl = () => {
@@ -42,8 +28,18 @@ export default function AuthCallback() {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    const existingToken = getTokenFromLocation()
-    if (existingToken) {
+    const searchParams = new URLSearchParams(window.location.search)
+    const appRedirect = parseNativeAppRedirect(searchParams.get('app_redirect'))
+    const triedLogin = searchParams.get('tried_login') === '1'
+
+    const existingTokens = extractAuthTokensFromUrl(window.location.href)
+    if (existingTokens) {
+      if (appRedirect) {
+        const nativeUrl = buildNativeAppCallbackUrl(appRedirect, existingTokens)
+        notifyNative(nativeUrl)
+        window.location.replace(nativeUrl)
+        return
+      }
       notifyNative(window.location.href)
       return
     }
@@ -58,7 +54,23 @@ export default function AuthCallback() {
         const accessToken = payload.data?.accessToken
 
         if (!response.ok || !payload.isSuccess || !accessToken) {
+          if (appRedirect && !triedLogin) {
+            window.location.replace(
+              buildSsoLoginRedirectUrl(window.location.origin, appRedirect),
+            )
+            return
+          }
           setFailed(true)
+          return
+        }
+
+        if (appRedirect) {
+          const nativeUrl = buildNativeAppCallbackUrl(appRedirect, {
+            accessToken,
+            refreshToken: payload.data?.refreshToken,
+          })
+          notifyNative(nativeUrl)
+          window.location.replace(nativeUrl)
           return
         }
 
@@ -72,6 +84,12 @@ export default function AuthCallback() {
         notifyNative(nextUrl)
         window.location.replace(nextUrl)
       } catch {
+        if (appRedirect && !triedLogin) {
+          window.location.replace(
+            buildSsoLoginRedirectUrl(window.location.origin, appRedirect),
+          )
+          return
+        }
         setFailed(true)
       }
     }
