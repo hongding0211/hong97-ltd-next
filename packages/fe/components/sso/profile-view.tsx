@@ -37,6 +37,10 @@ import { useProfilePasskeys } from '@hooks/useProfilePasskeys'
 import type { UserResponseDto } from '@server/modules/user/dto/user.response.dto'
 import { http } from '@services/http'
 import {
+  ProfileAutosaveQueue,
+  notifyNativeProfileAutosave,
+} from '@services/sso/profile-autosave'
+import {
   readSsoSourceQuery,
   resolveSsoSourceConfig,
 } from '@services/sso/source-config'
@@ -131,6 +135,11 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
   const [profileApplying, setProfileApplying] = useState(false)
 
   const [profileEditing, setProfileEditing] = useState(false)
+  const [autoSaveReadyUserId, setAutoSaveReadyUserId] = useState<string>()
+  const autoSaveQueue = useRef<{
+    userId: string
+    queue: ProfileAutosaveQueue
+  } | null>(null)
 
   const [showModifyPassword, setShowModifyPassword] = useState(false)
   const [showPasskeys, setShowPasskeys] = useState(false)
@@ -164,6 +173,9 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
       currentUser: user,
       targetProfile,
     })
+
+  const autoSaveProfile = Boolean(sourceConfig.autoSaveProfile && canEdit)
+  const showEditableFields = canEdit && (profileEditing || autoSaveProfile)
 
   const {
     passkeys,
@@ -528,8 +540,66 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
   }, [accountDeleted, isLoading, router, shouldRedirectToLogin, user])
 
   useEffect(() => {
+    if (!autoSaveProfile || !editableUser) {
+      autoSaveQueue.current?.queue.dispose()
+      autoSaveQueue.current = null
+      setAutoSaveReadyUserId(undefined)
+      syncProfileEditingFields()
+      return
+    }
+    if (autoSaveQueue.current?.userId === editableUser.userId) return
+    autoSaveQueue.current?.queue.dispose()
+    const queue = new ProfileAutosaveQueue(
+      {
+        name: editableUser.profile.name || '',
+        gender: editableUser.profile.gender || '',
+        birthday: normalizeBirthdayTimestamp(editableUser.profile.birthday),
+        bio: editableUser.profile.bio || '',
+      },
+      async (patch) => {
+        const response = await http.patch('PatchProfile', patch)
+        if (!response.isSuccess) throw new Error(response.msg)
+        refresh()
+      },
+      notifyNativeProfileAutosave,
+      (error) =>
+        toast(error instanceof Error ? error.message : String(error), {
+          type: 'error',
+        }),
+    )
+    autoSaveQueue.current = { userId: editableUser.userId, queue }
     syncProfileEditingFields()
-  }, [syncProfileEditingFields])
+    setAutoSaveReadyUserId(editableUser.userId)
+  }, [autoSaveProfile, editableUser, refresh, syncProfileEditingFields])
+
+  useEffect(() => {
+    if (!autoSaveProfile || autoSaveReadyUserId !== editableUser?.userId) return
+    autoSaveQueue.current?.queue.update({ name, gender, birthday, bio })
+  }, [
+    autoSaveProfile,
+    autoSaveReadyUserId,
+    editableUser?.userId,
+    name,
+    gender,
+    birthday,
+    bio,
+  ])
+
+  useEffect(() => {
+    if (!autoSaveProfile) return
+    const flush = () => autoSaveQueue.current?.queue.flush()
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', flush)
+      autoSaveQueue.current?.queue.dispose()
+      autoSaveQueue.current = null
+    }
+  }, [autoSaveProfile])
 
   const pageTitle =
     isPublicUidRoute && displayedUser?.profile?.name
@@ -578,7 +648,7 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
             </div>
             {canEdit && (
               <div className="flex flex-col w-full gap-y-4 mt-8">
-                {editProfileButton}
+                {!autoSaveProfile && editProfileButton}
                 {changePasswordButton}
                 {passkeyButton}
                 {deleteAccountButton}
@@ -587,13 +657,14 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
             )}
           </div>
           <div className="flex flex-col gap-y-6 ml-24 lg:ml-32 mt-4 w-full">
-            {canEdit && profileEditing ? (
+            {showEditableFields ? (
               <>
                 <div className="w-[320px]">
                   <ProfileEditItem label={t('name')} badge={t('required')}>
                     <Input
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      onBlur={() => autoSaveQueue.current?.queue.flush()}
                       placeholder={t('name')}
                     />
                   </ProfileEditItem>
@@ -629,16 +700,19 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
                     <Textarea
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
+                      onBlur={() => autoSaveQueue.current?.queue.flush()}
                       className="resize-none w-full text-sm"
                       placeholder={t('emptyBio')}
                       rows={6}
                     />
                   </ProfileEditItem>
                 </div>
-                <div className="flex flex-col gap-y-2.5">
-                  {applyEditingButton}
-                  {cancelEditingButton}
-                </div>
+                {!autoSaveProfile && (
+                  <div className="flex flex-col gap-y-2.5">
+                    {applyEditingButton}
+                    {cancelEditingButton}
+                  </div>
+                )}
               </>
             ) : (
               <>
@@ -677,13 +751,14 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
           </div>
           <div className="flex flex-col w-full gap-y-6 mt-12">
             <div className="grid grid-cols-2 gap-4">
-              {canEdit && profileEditing ? (
+              {showEditableFields ? (
                 <>
                   <div className="col-span-2">
                     <ProfileEditItem label={t('name')} badge={t('required')}>
                       <Input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        onBlur={() => autoSaveQueue.current?.queue.flush()}
                         placeholder={t('name')}
                       />
                     </ProfileEditItem>
@@ -719,6 +794,7 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
                       <Textarea
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
+                        onBlur={() => autoSaveQueue.current?.queue.flush()}
                         className="resize-none w-full text-sm"
                         placeholder={t('emptyBio')}
                       />
@@ -751,14 +827,14 @@ export const ProfileView: React.FC<IProfileProps> = (props) => {
           </div>
           {canEdit && (
             <div className="flex flex-col w-full gap-y-4 mt-8">
-              {profileEditing ? (
+              {profileEditing && !autoSaveProfile ? (
                 <>
                   {applyEditingButton}
                   {cancelEditingButton}
                 </>
               ) : (
                 <>
-                  {editProfileButton}
+                  {!autoSaveProfile && editProfileButton}
                   {changePasswordButton}
                   {passkeyButton}
                   {deleteAccountButton}

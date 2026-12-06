@@ -8,6 +8,7 @@ export type SsoSourceConfig = {
   hideLogout: boolean
   hideGithubLogin: boolean
   stayOnAccountDeleted: boolean
+  autoSaveProfile?: boolean
   privacyLink?: SourcePrivacyLink
 }
 
@@ -30,6 +31,7 @@ const SOURCE_CONFIGS: Partial<Record<string, SsoSourceConfig>> = {
     },
   },
   canieat: {
+    autoSaveProfile: true,
     hideNavBar: true,
     hideLogout: true,
     hideGithubLogin: true,
