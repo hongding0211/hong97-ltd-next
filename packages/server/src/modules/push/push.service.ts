@@ -40,6 +40,16 @@ interface DisablePushDeviceForRecipientInput {
   reason?: string
 }
 
+const CACHED_REGISTRATION_REASONS = new Set([
+  'app_open',
+  'foreground',
+  'sign_in',
+])
+const PERMANENT_INVALID_TOKEN_REASONS = new Set([
+  'BadDeviceToken',
+  'DeviceTokenNotForTopic',
+])
+
 @Injectable()
 export class PushService {
   private readonly adapters: Record<string, PushProviderAdapter>
@@ -70,6 +80,27 @@ export class PushService {
 
     const now = new Date()
     const providerToken = input.providerToken.trim()
+    const isCachedReplay = this.isCachedRegistrationReplay(input.metadata)
+
+    if (isCachedReplay) {
+      const existingDevices = await this.execQuery(
+        this.pushDeviceModel.find({
+          appId: app.appId,
+          platform: app.platform,
+          providerToken,
+          environment: app.environment,
+        }),
+      )
+      const knownInvalidDevice = existingDevices.find(
+        (item) =>
+          item.enabled === false &&
+          PERMANENT_INVALID_TOKEN_REASONS.has(item.failureReason || ''),
+      )
+      if (knownInvalidDevice) {
+        return knownInvalidDevice
+      }
+    }
+
     const setFields: Partial<PushDevice> = {
       recipientId: input.recipientId,
       appId: app.appId,
@@ -116,15 +147,26 @@ export class PushService {
       ),
     )
 
-    await this.disableSupersededDevices(app, input, providerToken)
+    await this.disableSupersededDevices(
+      app,
+      input,
+      providerToken,
+      isCachedReplay,
+    )
 
     return device
+  }
+
+  private isCachedRegistrationReplay(metadata?: Record<string, unknown>) {
+    const reason = metadata?.reason
+    return typeof reason === 'string' && CACHED_REGISTRATION_REASONS.has(reason)
   }
 
   private async disableSupersededDevices(
     app: PushAppConfig,
     input: UpsertPushDeviceInput,
     providerToken: string,
+    isCachedReplay = false,
   ) {
     const baseQuery = {
       appId: app.appId,
@@ -142,20 +184,45 @@ export class PushService {
     }
 
     if (input.deviceId) {
-      await this.execQuery(
-        this.pushDeviceModel.updateMany(
-          {
+      if (isCachedReplay) {
+        const candidates = await this.execQuery(
+          this.pushDeviceModel.find({
             ...baseQuery,
             deviceId: input.deviceId,
-          },
-          {
-            $set: {
-              ...staleUpdate.$set,
-              failureReason: 'ReplacedByNewToken',
+          }),
+        )
+        const unverifiedIds = candidates
+          .filter((item) => !item.lastSuccessAt)
+          .map((item) => (item as any)._id)
+        for (const id of unverifiedIds) {
+          await this.execQuery(
+            this.pushDeviceModel.updateOne(
+              { _id: id },
+              {
+                $set: {
+                  ...staleUpdate.$set,
+                  failureReason: 'ReplacedByNewToken',
+                },
+              },
+            ),
+          )
+        }
+      } else {
+        await this.execQuery(
+          this.pushDeviceModel.updateMany(
+            {
+              ...baseQuery,
+              deviceId: input.deviceId,
             },
-          },
-        ),
-      )
+            {
+              $set: {
+                ...staleUpdate.$set,
+                failureReason: 'ReplacedByNewToken',
+              },
+            },
+          ),
+        )
+      }
     }
 
     if (input.bundleId) {
@@ -440,6 +507,53 @@ export class PushService {
           failureReason: result.providerReason || result.code,
         },
       }),
+    )
+
+    if (
+      result.code === 'invalid-token' &&
+      device.deviceId &&
+      PERMANENT_INVALID_TOKEN_REASONS.has(result.providerReason || '')
+    ) {
+      await this.restoreSupersededVerifiedDevice(device)
+    }
+  }
+
+  private async restoreSupersededVerifiedDevice(device: PushDeviceDocument) {
+    const candidates = await this.execQuery(
+      this.pushDeviceModel.find({
+        appId: device.appId,
+        platform: device.platform,
+        recipientId: device.recipientId,
+        environment: device.environment,
+        deviceId: device.deviceId,
+        enabled: false,
+        failureReason: 'ReplacedByNewToken',
+      }),
+    )
+    const verified = candidates
+      .filter((item) => Boolean(item.lastSuccessAt))
+      .sort(
+        (a, b) =>
+          new Date(b.lastSuccessAt as Date).getTime() -
+          new Date(a.lastSuccessAt as Date).getTime(),
+      )[0]
+    if (!verified) {
+      return
+    }
+
+    await this.execQuery(
+      this.pushDeviceModel.updateOne(
+        { _id: (verified as any)._id },
+        {
+          $set: {
+            enabled: true,
+          },
+          $unset: {
+            failureReason: '',
+            lastFailureAt: '',
+          },
+        },
+      ),
     )
   }
 

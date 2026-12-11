@@ -211,6 +211,64 @@ describe('PushService', () => {
     })
   })
 
+  it('ignores cached replays of permanently invalid tokens and protects verified tokens', async () => {
+    await service.upsertDeviceRegistration({
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      platform: 'ios',
+      providerToken: 'verified-token',
+      environment: 'sandbox',
+      locale: 'en',
+      deviceId: 'install-1',
+      bundleId: 'com.example.hong97',
+    })
+    devices[0].lastSuccessAt = new Date('2026-05-15T00:00:00.000Z')
+
+    devices.push({
+      _id: 'device-bad',
+      appId: 'hong97-ios',
+      platform: 'ios',
+      provider: 'apns',
+      providerToken: 'known-bad-token',
+      environment: 'sandbox',
+      recipientId: 'user-1',
+      deviceId: 'install-1',
+      enabled: false,
+      failureReason: 'BadDeviceToken',
+    })
+
+    const replayBad = await service.upsertDeviceRegistration({
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      platform: 'ios',
+      providerToken: 'known-bad-token',
+      environment: 'sandbox',
+      locale: 'en',
+      deviceId: 'install-1',
+      bundleId: 'com.example.hong97',
+      metadata: { reason: 'app_open' },
+    })
+    expect(replayBad.enabled).toBe(false)
+    expect(devices[0].enabled).toBe(true)
+
+    await service.upsertDeviceRegistration({
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      platform: 'ios',
+      providerToken: 'unverified-cached-token',
+      environment: 'sandbox',
+      locale: 'en',
+      deviceId: 'install-1',
+      bundleId: 'com.example.hong97',
+      metadata: { reason: 'app_open' },
+    })
+    expect(
+      devices.find((device) => device.providerToken === 'verified-token'),
+    ).toMatchObject({
+      enabled: true,
+    })
+  })
+
   it('disables stale bundle registrations for the same logical app', async () => {
     await service.upsertDeviceRegistration({
       appId: 'hong97-ios',
@@ -335,6 +393,67 @@ describe('PushService', () => {
       'invalid-token',
     ])
     expect(devices[1].enabled).toBe(false)
+  })
+
+  it('restores the most recent verified token when a replacement token fails with BadDeviceToken', async () => {
+    await service.upsertDeviceRegistration({
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      platform: 'ios',
+      providerToken: 'verified-prod-token',
+      environment: 'sandbox',
+      locale: 'en',
+      deviceId: 'install-1',
+      bundleId: 'com.example.hong97',
+    })
+    devices[0].lastSuccessAt = new Date('2026-05-15T00:00:00.000Z')
+
+    await service.upsertDeviceRegistration({
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      platform: 'ios',
+      providerToken: 'bad-new-token',
+      environment: 'sandbox',
+      locale: 'en',
+      deviceId: 'install-1',
+      bundleId: 'com.example.hong97',
+      metadata: { reason: 'apns_token' },
+    })
+    expect(devices[0]).toMatchObject({
+      enabled: false,
+      failureReason: 'ReplacedByNewToken',
+    })
+
+    apnsProvider.send.mockResolvedValueOnce({
+      code: 'invalid-token',
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      deviceId: 'install-1',
+      provider: 'apns',
+      providerToken: 'bad-new-token',
+      providerStatus: 400,
+      providerReason: 'BadDeviceToken',
+    })
+
+    await service.sendNotification({
+      appId: 'hong97-ios',
+      recipientId: 'user-1',
+      type: 'comment.created',
+      payload: {
+        actorName: 'Hong',
+        postId: 'post-1',
+        commentId: 'comment-1',
+      },
+    })
+
+    expect(devices[1]).toMatchObject({
+      enabled: false,
+      failureReason: 'BadDeviceToken',
+    })
+    expect(devices[0]).toMatchObject({
+      enabled: true,
+    })
+    expect(devices[0].failureReason).toBeUndefined()
   })
 
   it('clears previous delivery failure state after a successful send', async () => {
