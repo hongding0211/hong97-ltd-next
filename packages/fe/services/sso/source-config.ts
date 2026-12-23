@@ -19,6 +19,14 @@ const DEFAULT_SOURCE_CONFIG: SsoSourceConfig = {
   stayOnAccountDeleted: false,
 }
 
+const NATIVE_APP_CONFIG: SsoSourceConfig = {
+  autoSaveProfile: true,
+  hideNavBar: true,
+  hideLogout: true,
+  hideGithubLogin: true,
+  stayOnAccountDeleted: true,
+}
+
 const SOURCE_CONFIGS: Partial<Record<string, SsoSourceConfig>> = {
   walkcalc: {
     hideNavBar: true,
@@ -30,13 +38,8 @@ const SOURCE_CONFIGS: Partial<Record<string, SsoSourceConfig>> = {
       labelKey: 'walkcalcPrivacyPolicy',
     },
   },
-  canieat: {
-    autoSaveProfile: true,
-    hideNavBar: true,
-    hideLogout: true,
-    hideGithubLogin: true,
-    stayOnAccountDeleted: true,
-  },
+  canieat: NATIVE_APP_CONFIG,
+  wishlist: NATIVE_APP_CONFIG,
 }
 
 export const readSsoSourceQuery = (source: string | string[] | undefined) => {

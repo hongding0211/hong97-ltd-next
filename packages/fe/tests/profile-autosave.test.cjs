@@ -22,7 +22,8 @@ const { resolveSsoSourceConfig } = load('services/sso/source-config.ts')
 const baseline = { name: 'Fixture', gender: 'other', bio: '' }
 const tick = () => new Promise(resolve => setImmediate(resolve))
 
-test('only Can I Eat opts into direct profile autosaving', () => {
+test('Meals and Wishlist share the embedded profile and autosave settings', () => {
+  assert.deepEqual(resolveSsoSourceConfig('wishlist'), resolveSsoSourceConfig('canieat'))
   assert.equal(resolveSsoSourceConfig('canieat').autoSaveProfile, true)
   assert.equal(resolveSsoSourceConfig('walkcalc').autoSaveProfile, undefined)
   assert.equal(resolveSsoSourceConfig('').autoSaveProfile, undefined)
