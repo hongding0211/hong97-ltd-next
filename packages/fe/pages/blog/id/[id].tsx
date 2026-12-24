@@ -27,9 +27,10 @@ export default function Page(props: {
   locale: string
   source: any
   tocItems?: BlogTocItem[]
+  renderSeed?: number
   fail?: boolean
 }) {
-  const { meta, locale, source, tocItems = [], fail } = props
+  const { meta, locale, source, tocItems = [], renderSeed, fail } = props
 
   const { t } = useTranslation('blog')
 
@@ -59,6 +60,7 @@ export default function Page(props: {
       locale={locale}
       isAdmin={isAdmin}
       tocItems={tocItems}
+      renderSeed={renderSeed}
     >
       <MDXRemote {...source} components={components} />
     </BlogContainer>
@@ -123,6 +125,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
       locale,
       source,
       tocItems,
+      renderSeed: Date.now(),
     },
   }
 }

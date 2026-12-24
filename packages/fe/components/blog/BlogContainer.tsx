@@ -29,6 +29,10 @@ import Link from 'next/link'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import AppLayout from '../app-layout/AppLayout'
 import { BlogCoverImage } from './BlogCoverImage'
+import {
+  BlogCoverSlotProvider,
+  useBlogCoverSlotController,
+} from './BlogCoverSlotContext'
 import { BlogToc } from './BlogToc'
 import { CommentAction, Comments } from './common/comment/comments'
 import { CommentEdit } from './common/comment/edit'
@@ -40,6 +44,7 @@ interface IBlogContainer {
   locale: string
   isAdmin?: boolean
   tocItems?: BlogTocItem[]
+  renderSeed?: number
 }
 
 export const BlogContainer: React.FC<IBlogContainer> = (props) => {
@@ -48,6 +53,7 @@ export const BlogContainer: React.FC<IBlogContainer> = (props) => {
     meta: initMeta,
     isAdmin: initIsAdmin,
     tocItems = [],
+    renderSeed,
   } = props
 
   const [meta, setMeta] = useState(initMeta)
@@ -56,6 +62,11 @@ export const BlogContainer: React.FC<IBlogContainer> = (props) => {
   const [isMobileTocOpen, setIsMobileTocOpen] = useState(false)
   const [isCoverVisualVisible, setIsCoverVisualVisible] = useState(true)
   const [isCommentSectionVisible, setIsCommentSectionVisible] = useState(false)
+  const {
+    setCoverSlotEl,
+    hasCustomCover,
+    contextValue: coverSlotContextValue,
+  } = useBlogCoverSlotController(renderSeed)
   const effectiveTocItems = tocItems.length ? tocItems : generatedTocItems
   const firstEffectiveTocId = effectiveTocItems[0]?.id
   const [activeTocId, setActiveTocId] = useState(firstEffectiveTocId)
@@ -507,328 +518,342 @@ export const BlogContainer: React.FC<IBlogContainer> = (props) => {
         />
       </Head>
       <AppLayout authRequired={meta.authRequired} simplifiedFooter>
-        <div className="relative w-dvw mx-[-1.25rem] mt-[-1.25rem] aspect-[2/1] md:aspect-[3/1] lg:aspect-[4/1] mb-8 md:mb-12 lg:mb-16">
-          <div
-            ref={coverVisualRef}
-            className="pointer-events-none absolute inset-0"
-          />
-          {meta?.coverImg ? (
-            <BlogCoverImage src={meta.coverImg} alt={meta.blogTitle} />
-          ) : (
+        <BlogCoverSlotProvider value={coverSlotContextValue}>
+          <div className="relative w-dvw mx-[-1.25rem] mt-[-1.25rem] aspect-[2/1] md:aspect-[3/1] lg:aspect-[4/1] mb-8 md:mb-12 lg:mb-16">
             <div
-              className={cn(
-                '[mask-image:linear-gradient(to_bottom,transparent,white_5%,white_80%,transparent_100%)]',
-                'w-full h-full',
-              )}
-            >
-              <GridPattern
-                squares={[
-                  [4, 4],
-                  [5, 1],
-                  [8, 2],
-                  [5, 3],
-                  [5, 5],
-                  [10, 10],
-                  [12, 15],
-                  [15, 10],
-                  [10, 15],
-                  [15, 10],
-                  [10, 15],
-                  [15, 10],
-                ]}
-                className={cn('inset-x-0 inset-y-[-50%] h-[300%] skew-y-12')}
-              />
-            </div>
-          )}
-        </div>
-        <div
-          className={cn(
-            'm-auto mt-[-1.5rem]',
-            hasToc
-              ? 'blog-reading-shell--with-toc'
-              : 'flex w-full max-w-site-content justify-center',
-          )}
-        >
-          {hasToc && (
-            <aside className="blog-reading-toc hidden pt-[7rem] lg:block">
-              <div className="sticky top-[8.5rem]">
-                <BlogToc
-                  items={effectiveTocItems}
-                  activeId={activeTocId}
-                  blogTitle={meta.blogTitle}
-                  showBlogTitle={showSidebarTitle}
-                  onTitleSelect={scrollToTitle}
-                  onSelect={(id) => {
-                    setActiveTocId(id)
-                    scrollToHeading(id)
-                  }}
-                />
-              </div>
-            </aside>
-          )}
-          <MdxLayout>
-            <h1 ref={titleRef} className="!mb-2 !text-4xl">
-              {meta.blogTitle}
-            </h1>
-            <figcaption className="m-0 !mt-1 text-sm flex flex-wrap items-center gap-x-1 gap-y-1">
-              <span className="shrink-0 whitespace-nowrap">
-                {time.format(meta.time, 'datetimeShort')}
-              </span>
-              {!!meta.keywords?.length && <span className="shrink-0"> | </span>}
-              {meta.keywords?.map((k, _i) => (
-                <span
-                  className="min-w-0 max-w-full break-all"
-                  key={k}
-                >{` #${k}`}</span>
+              ref={coverVisualRef}
+              className="pointer-events-none absolute inset-0"
+            />
+            {!hasCustomCover &&
+              (meta?.coverImg ? (
+                <BlogCoverImage src={meta.coverImg} alt={meta.blogTitle} />
+              ) : (
+                <div
+                  className={cn(
+                    '[mask-image:linear-gradient(to_bottom,transparent,white_5%,white_80%,transparent_100%)]',
+                    'w-full h-full',
+                  )}
+                >
+                  <GridPattern
+                    squares={[
+                      [4, 4],
+                      [5, 1],
+                      [8, 2],
+                      [5, 3],
+                      [5, 5],
+                      [10, 10],
+                      [12, 15],
+                      [15, 10],
+                      [10, 15],
+                      [15, 10],
+                      [10, 15],
+                      [15, 10],
+                    ]}
+                    className={cn(
+                      'inset-x-0 inset-y-[-50%] h-[300%] skew-y-12',
+                    )}
+                  />
+                </div>
               ))}
-              {(showShareIcon || showPin || showEdit) && (
-                <div className="flex shrink-0 items-center gap-x-1">
-                  {showShareIcon && (
-                    <div
-                      onClick={handleShare}
-                      className="rounded p-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-                    >
-                      <Share2 className="w-3 h-3" />
-                    </div>
-                  )}
-                  {showPin && (
-                    <div
-                      onClick={handleTogglePinned}
-                      className="rounded p-1 relative hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-                      title={
-                        meta?.pinned ? t('edit.pinned') : t('edit.unpinned')
-                      }
-                    >
-                      {meta?.pinned ? (
-                        <Pin className="w-3 h-3" />
-                      ) : (
-                        <PinOff className="w-3 h-3" />
-                      )}
-                    </div>
-                  )}
-                  {showEdit && (
-                    <>
+            <div
+              ref={setCoverSlotEl}
+              className={cn(
+                'absolute inset-0',
+                !hasCustomCover && 'pointer-events-none',
+              )}
+            />
+          </div>
+          <div
+            className={cn(
+              'm-auto mt-[-1.5rem]',
+              hasToc
+                ? 'blog-reading-shell--with-toc'
+                : 'flex w-full max-w-site-content justify-center',
+            )}
+          >
+            {hasToc && (
+              <aside className="blog-reading-toc hidden pt-[7rem] lg:block">
+                <div className="sticky top-[8.5rem]">
+                  <BlogToc
+                    items={effectiveTocItems}
+                    activeId={activeTocId}
+                    blogTitle={meta.blogTitle}
+                    showBlogTitle={showSidebarTitle}
+                    onTitleSelect={scrollToTitle}
+                    onSelect={(id) => {
+                      setActiveTocId(id)
+                      scrollToHeading(id)
+                    }}
+                  />
+                </div>
+              </aside>
+            )}
+            <MdxLayout>
+              <h1 ref={titleRef} className="!mb-2 !text-4xl">
+                {meta.blogTitle}
+              </h1>
+              <figcaption className="m-0 !mt-1 text-sm flex flex-wrap items-center gap-x-1 gap-y-1">
+                <span className="shrink-0 whitespace-nowrap">
+                  {time.format(meta.time, 'datetimeShort')}
+                </span>
+                {!!meta.keywords?.length && (
+                  <span className="shrink-0"> | </span>
+                )}
+                {meta.keywords?.map((k, _i) => (
+                  <span
+                    className="min-w-0 max-w-full break-all"
+                    key={k}
+                  >{` #${k}`}</span>
+                ))}
+                {(showShareIcon || showPin || showEdit) && (
+                  <div className="flex shrink-0 items-center gap-x-1">
+                    {showShareIcon && (
                       <div
-                        onClick={handleToggleHidden}
+                        onClick={handleShare}
+                        className="rounded p-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                      >
+                        <Share2 className="w-3 h-3" />
+                      </div>
+                    )}
+                    {showPin && (
+                      <div
+                        onClick={handleTogglePinned}
                         className="rounded p-1 relative hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                         title={
-                          meta?.hidden2Public
-                            ? t('edit.hidden')
-                            : t('edit.unHidden')
+                          meta?.pinned ? t('edit.pinned') : t('edit.unpinned')
                         }
                       >
-                        {meta?.hidden2Public ? (
-                          <EyeOff className="w-3 h-3" />
+                        {meta?.pinned ? (
+                          <Pin className="w-3 h-3" />
                         ) : (
-                          <Eye className="w-3 h-3" />
+                          <PinOff className="w-3 h-3" />
                         )}
                       </div>
-                      <div className="rounded p-1 relative hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                        <Link
-                          href={`/blog/edit?id=${meta.blogId}`}
-                          className="w-full h-full absolute top-0 left-0"
-                        />
-                        <Pencil className="w-3 h-3" />
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </figcaption>
-            <div className="blog-article-content pt-2" ref={contentRef}>
-              {children}
-            </div>
-            {meta.lastUpdateAt &&
-              meta.time &&
-              Math.abs(meta.lastUpdateAt - meta.time) > 15000 && (
-                <figcaption className="text-xs">
-                  {`${t('lastUpdate')} ${time.formatDynamic(
-                    meta?.lastUpdateAt,
-                  )}`}
-                </figcaption>
-              )}
-            <div className="flex items-center gap-3 mt-10">
-              <div
-                className="cursor-pointer flex items-center gap-1 text-neutral-500 dark:text-neutral-300 rounded-lg py-1 px-2 w-min bg-neutral-100 dark:bg-neutral-800"
-                onClick={handleLike}
-              >
-                {isLiked ? (
-                  <Heart className="w-4 h-4" fill="red" stroke="none" />
-                ) : (
-                  <Heart className="w-4 h-4" />
+                    )}
+                    {showEdit && (
+                      <>
+                        <div
+                          onClick={handleToggleHidden}
+                          className="rounded p-1 relative hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                          title={
+                            meta?.hidden2Public
+                              ? t('edit.hidden')
+                              : t('edit.unHidden')
+                          }
+                        >
+                          {meta?.hidden2Public ? (
+                            <EyeOff className="w-3 h-3" />
+                          ) : (
+                            <Eye className="w-3 h-3" />
+                          )}
+                        </div>
+                        <div className="rounded p-1 relative hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
+                          <Link
+                            href={`/blog/edit?id=${meta.blogId}`}
+                            className="w-full h-full absolute top-0 left-0"
+                          />
+                          <Pencil className="w-3 h-3" />
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
-                <span className="text-sm">{likeCnt}</span>
+              </figcaption>
+              <div className="blog-article-content pt-2" ref={contentRef}>
+                {children}
               </div>
-              <div className="flex items-center gap-1 text-neutral-500 dark:text-neutral-300  rounded-lg py-1 px-2 w-min bg-neutral-100 dark:bg-neutral-800">
-                <Eye className="w-4 h-4" />
-                <span className="text-sm">{viewCnt}</span>
+              {meta.lastUpdateAt &&
+                meta.time &&
+                Math.abs(meta.lastUpdateAt - meta.time) > 15000 && (
+                  <figcaption className="text-xs">
+                    {`${t('lastUpdate')} ${time.formatDynamic(
+                      meta?.lastUpdateAt,
+                    )}`}
+                  </figcaption>
+                )}
+              <div className="flex items-center gap-3 mt-10">
+                <div
+                  className="cursor-pointer flex items-center gap-1 text-neutral-500 dark:text-neutral-300 rounded-lg py-1 px-2 w-min bg-neutral-100 dark:bg-neutral-800"
+                  onClick={handleLike}
+                >
+                  {isLiked ? (
+                    <Heart className="w-4 h-4" fill="red" stroke="none" />
+                  ) : (
+                    <Heart className="w-4 h-4" />
+                  )}
+                  <span className="text-sm">{likeCnt}</span>
+                </div>
+                <div className="flex items-center gap-1 text-neutral-500 dark:text-neutral-300  rounded-lg py-1 px-2 w-min bg-neutral-100 dark:bg-neutral-800">
+                  <Eye className="w-4 h-4" />
+                  <span className="text-sm">{viewCnt}</span>
+                </div>
               </div>
-            </div>
-            <div ref={commentSectionRef} className="flex flex-col mt-12">
-              <CommentEdit blogId={meta.blogId} onSubmit={fetchComments} />
-              <Comments
-                blogId={meta.blogId}
-                comments={comments}
-                onAction={handleCommentAction}
-                onCommentSubmit={fetchComments}
-              />
-            </div>
-          </MdxLayout>
-          {hasToc && <div className="blog-reading-balance hidden lg:block" />}
-        </div>
-        {showMobileToc && (
-          <div
-            aria-hidden={!isMobileTocOpen}
-            className={cn(
-              'fixed inset-0 z-40 lg:hidden',
-              isMobileTocOpen ? 'pointer-events-auto' : 'pointer-events-none',
-            )}
-            onClick={() => setIsMobileTocOpen(false)}
-          >
+              <div ref={commentSectionRef} className="flex flex-col mt-12">
+                <CommentEdit blogId={meta.blogId} onSubmit={fetchComments} />
+                <Comments
+                  blogId={meta.blogId}
+                  comments={comments}
+                  onAction={handleCommentAction}
+                  onCommentSubmit={fetchComments}
+                />
+              </div>
+            </MdxLayout>
+            {hasToc && <div className="blog-reading-balance hidden lg:block" />}
+          </div>
+          {showMobileToc && (
             <div
-              className="fixed inset-x-0 bottom-0 overflow-visible"
-              onClick={(event) => event.stopPropagation()}
+              aria-hidden={!isMobileTocOpen}
+              className={cn(
+                'fixed inset-0 z-40 lg:hidden',
+                isMobileTocOpen ? 'pointer-events-auto' : 'pointer-events-none',
+              )}
+              onClick={() => setIsMobileTocOpen(false)}
             >
               <div
-                aria-hidden
-                className={cn(
-                  'pointer-events-none absolute inset-x-0 -top-24 bottom-0',
-                  'bg-white/85 backdrop-blur-xl backdrop-saturate-50 dark:bg-neutral-950/85',
-                  '[mask-image:linear-gradient(to_bottom,transparent_0,black_96px,black_100%)]',
-                  'transition-opacity ease-out',
-                  isMobileTocOpen
-                    ? 'duration-300'
-                    : '[transition-duration:400ms]',
-                  isMobileTocOpen ? 'opacity-100' : 'opacity-0',
-                )}
-                style={{
-                  transitionDelay: isMobileTocOpen
-                    ? '0ms'
-                    : `${mobileTocPanelExitDelay}ms`,
-                }}
-              />
-              <div
-                className={cn(
-                  'relative flex w-full flex-col items-start overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+5rem)] pt-5',
-                  'transition-transform ease-out',
-                  isMobileTocOpen
-                    ? 'duration-300'
-                    : '[transition-duration:400ms]',
-                  isMobileTocOpen ? 'translate-y-0' : 'translate-y-2',
-                )}
-                style={{
-                  transitionDelay: isMobileTocOpen
-                    ? '0ms'
-                    : `${mobileTocPanelExitDelay}ms`,
-                }}
+                className="fixed inset-x-0 bottom-0 overflow-visible"
+                onClick={(event) => event.stopPropagation()}
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileTocOpen(false)
-                    scrollToTitle()
-                  }}
+                <div
+                  aria-hidden
                   className={cn(
-                    'mb-4 max-w-full truncate text-left text-xs font-medium uppercase leading-5 text-neutral-500 dark:text-neutral-400',
-                    'transition-all ease-out',
+                    'pointer-events-none absolute inset-x-0 -top-24 bottom-0',
+                    'bg-white/85 backdrop-blur-xl backdrop-saturate-50 dark:bg-neutral-950/85',
+                    '[mask-image:linear-gradient(to_bottom,transparent_0,black_96px,black_100%)]',
+                    'transition-opacity ease-out',
                     isMobileTocOpen
                       ? 'duration-300'
                       : '[transition-duration:400ms]',
-                    isMobileTocOpen
-                      ? 'translate-y-0 opacity-100'
-                      : 'translate-y-1 opacity-0',
+                    isMobileTocOpen ? 'opacity-100' : 'opacity-0',
                   )}
                   style={{
                     transitionDelay: isMobileTocOpen
-                      ? '40ms'
-                      : `${mobileTocTitleExitDelay}ms`,
+                      ? '0ms'
+                      : `${mobileTocPanelExitDelay}ms`,
+                  }}
+                />
+                <div
+                  className={cn(
+                    'relative flex w-full flex-col items-start overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+5rem)] pt-5',
+                    'transition-transform ease-out',
+                    isMobileTocOpen
+                      ? 'duration-300'
+                      : '[transition-duration:400ms]',
+                    isMobileTocOpen ? 'translate-y-0' : 'translate-y-2',
+                  )}
+                  style={{
+                    transitionDelay: isMobileTocOpen
+                      ? '0ms'
+                      : `${mobileTocPanelExitDelay}ms`,
                   }}
                 >
-                  {meta.blogTitle}
-                </button>
-                <ol className="w-full space-y-1.5">
-                  {effectiveTocItems.map((item, index) => {
-                    const active =
-                      (activeTocId || effectiveTocItems[0]?.id) === item.id
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileTocOpen(false)
+                      scrollToTitle()
+                    }}
+                    className={cn(
+                      'mb-4 max-w-full truncate text-left text-xs font-medium uppercase leading-5 text-neutral-500 dark:text-neutral-400',
+                      'transition-all ease-out',
+                      isMobileTocOpen
+                        ? 'duration-300'
+                        : '[transition-duration:400ms]',
+                      isMobileTocOpen
+                        ? 'translate-y-0 opacity-100'
+                        : 'translate-y-1 opacity-0',
+                    )}
+                    style={{
+                      transitionDelay: isMobileTocOpen
+                        ? '40ms'
+                        : `${mobileTocTitleExitDelay}ms`,
+                    }}
+                  >
+                    {meta.blogTitle}
+                  </button>
+                  <ol className="w-full space-y-1.5">
+                    {effectiveTocItems.map((item, index) => {
+                      const active =
+                        (activeTocId || effectiveTocItems[0]?.id) === item.id
 
-                    return (
-                      <li
-                        key={item.id}
-                        className={cn(
-                          'transition-all duration-300 ease-out',
-                          !isMobileTocOpen && '[transition-duration:400ms]',
-                          isMobileTocOpen
-                            ? 'translate-y-0 opacity-100'
-                            : 'translate-y-1 opacity-0',
-                        )}
-                        style={{
-                          transitionDelay: isMobileTocOpen
-                            ? `${70 + index * 18}ms`
-                            : `${Math.max(
-                                0,
-                                (effectiveTocItems.length - index - 1) *
-                                  mobileTocExitStep,
-                              )}ms`,
-                        }}
-                      >
-                        <a
-                          href={`#${item.id}`}
-                          onClick={(event) => {
-                            event.preventDefault()
-                            setActiveTocId(item.id)
-                            setIsMobileTocOpen(false)
-                            scrollToHeading(item.id)
-                          }}
+                      return (
+                        <li
+                          key={item.id}
                           className={cn(
-                            'block truncate py-1 text-left text-[15px] leading-6 text-neutral-500 transition-colors dark:text-neutral-400',
-                            item.level === 2 && 'pl-4',
-                            active &&
-                              'font-medium text-neutral-900 dark:text-neutral-50',
+                            'transition-all duration-300 ease-out',
+                            !isMobileTocOpen && '[transition-duration:400ms]',
+                            isMobileTocOpen
+                              ? 'translate-y-0 opacity-100'
+                              : 'translate-y-1 opacity-0',
                           )}
+                          style={{
+                            transitionDelay: isMobileTocOpen
+                              ? `${70 + index * 18}ms`
+                              : `${Math.max(
+                                  0,
+                                  (effectiveTocItems.length - index - 1) *
+                                    mobileTocExitStep,
+                                )}ms`,
+                          }}
                         >
-                          {item.title}
-                        </a>
-                      </li>
-                    )
-                  })}
-                </ol>
+                          <a
+                            href={`#${item.id}`}
+                            onClick={(event) => {
+                              event.preventDefault()
+                              setActiveTocId(item.id)
+                              setIsMobileTocOpen(false)
+                              scrollToHeading(item.id)
+                            }}
+                            className={cn(
+                              'block truncate py-1 text-left text-[15px] leading-6 text-neutral-500 transition-colors dark:text-neutral-400',
+                              item.level === 2 && 'pl-4',
+                              active &&
+                                'font-medium text-neutral-900 dark:text-neutral-50',
+                            )}
+                          >
+                            {item.title}
+                          </a>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        {showMobileToc && (
-          <button
-            type="button"
-            aria-label={isMobileTocOpen ? '关闭文章目录' : '打开文章目录'}
-            aria-expanded={isMobileTocOpen}
-            onClick={() => setIsMobileTocOpen((open) => !open)}
-            className={cn(
-              'fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-4 z-50 lg:hidden',
-              'flex h-11 w-11 items-center justify-center rounded-full border border-neutral-300/90',
-              'bg-white/70 text-neutral-800 backdrop-blur',
-              'transition active:scale-95 dark:border-neutral-700/90 dark:bg-neutral-950/70 dark:text-neutral-100',
-            )}
-          >
-            <TableOfContents
+          )}
+          {showMobileToc && (
+            <button
+              type="button"
+              aria-label={isMobileTocOpen ? '关闭文章目录' : '打开文章目录'}
+              aria-expanded={isMobileTocOpen}
+              onClick={() => setIsMobileTocOpen((open) => !open)}
               className={cn(
-                'absolute h-[18px] w-[18px] transition-all duration-200 ease-out',
-                isMobileTocOpen
-                  ? 'rotate-90 scale-75 opacity-0'
-                  : 'rotate-0 scale-100 opacity-100',
+                'fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-4 z-50 lg:hidden',
+                'flex h-11 w-11 items-center justify-center rounded-full border border-neutral-300/90',
+                'bg-white/70 text-neutral-800 backdrop-blur',
+                'transition active:scale-95 dark:border-neutral-700/90 dark:bg-neutral-950/70 dark:text-neutral-100',
               )}
-              strokeWidth={1.8}
-            />
-            <X
-              className={cn(
-                'absolute h-[18px] w-[18px] transition-all duration-200 ease-out',
-                isMobileTocOpen
-                  ? 'rotate-0 scale-100 opacity-100'
-                  : '-rotate-90 scale-75 opacity-0',
-              )}
-              strokeWidth={1.8}
-            />
-          </button>
-        )}
+            >
+              <TableOfContents
+                className={cn(
+                  'absolute h-[18px] w-[18px] transition-all duration-200 ease-out',
+                  isMobileTocOpen
+                    ? 'rotate-90 scale-75 opacity-0'
+                    : 'rotate-0 scale-100 opacity-100',
+                )}
+                strokeWidth={1.8}
+              />
+              <X
+                className={cn(
+                  'absolute h-[18px] w-[18px] transition-all duration-200 ease-out',
+                  isMobileTocOpen
+                    ? 'rotate-0 scale-100 opacity-100'
+                    : '-rotate-90 scale-75 opacity-0',
+                )}
+                strokeWidth={1.8}
+              />
+            </button>
+          )}
+        </BlogCoverSlotProvider>
       </AppLayout>
     </>
   )

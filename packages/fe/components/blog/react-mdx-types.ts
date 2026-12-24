@@ -16,6 +16,7 @@ export interface ComponentMapEntry {
   defaultProps?: Record<string, any>
   lazy?: boolean
   lazyLoader?: () => Promise<{ default: ReactMdxComponent<any> }>
+  hideLoadingFallback?: boolean
 }
 
 export interface ReactMdxNodeAttrs {

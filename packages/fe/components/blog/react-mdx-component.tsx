@@ -10,7 +10,8 @@ export interface ReactMdxComponentProps {
 const LazyComponentWrapper: React.FC<{
   componentName: string
   parsedProps: Record<string, any>
-}> = ({ componentName, parsedProps }) => {
+  hideLoadingFallback?: boolean
+}> = ({ componentName, parsedProps, hideLoadingFallback }) => {
   const [Component, setComponent] = useState<ReactMdxComponentType<any> | null>(
     null,
   )
@@ -45,6 +46,9 @@ const LazyComponentWrapper: React.FC<{
   }, [componentName])
 
   if (loading) {
+    if (hideLoadingFallback) {
+      return null
+    }
     return <div className="text-neutral-500 text-sm italic">Loading...</div>
   }
 
@@ -70,10 +74,12 @@ export const ReactMdxComponent: React.FC<ReactMdxComponentProps> = ({
 
   if (name.startsWith('lazy.')) {
     const componentName = name.substring(5)
+    const componentEntry = ComponentMap[name]
     return (
       <LazyComponentWrapper
         componentName={componentName}
         parsedProps={parsedProps}
+        hideLoadingFallback={componentEntry?.hideLoadingFallback}
       />
     )
   }

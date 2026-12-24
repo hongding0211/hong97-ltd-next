@@ -35,6 +35,17 @@ export const ComponentMap: Record<string, ComponentMapEntry> = {
     },
     lazyLoader: () => import('./lazy/wrapped25'),
   },
+  'lazy.masonryCover': {
+    lazy: true,
+    displayName: 'Masonry Cover',
+    hideLoadingFallback: true,
+    defaultProps: {
+      angle: 14,
+      speed: 210,
+      images: [],
+    },
+    lazyLoader: () => import('./lazy/masonryCover'),
+  },
   'lazy.foo': {
     lazy: true,
     displayName: 'Lazy Foo',
